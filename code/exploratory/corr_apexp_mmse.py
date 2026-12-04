@@ -4,6 +4,8 @@
 
 import os
 import json
+from audioop import error
+
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -26,14 +28,17 @@ fooof_path = config['path']['fooof']
 figs_folder = os.path.join('..', '..', 'figs','neuropsycho')
 os.makedirs(figs_folder, exist_ok=True)
 
-# Participants file
-participants_path = config['path']['participants']
-
 # Dataset
 dataset = 'UMEC'
 
 # Variable
-variable = 'mmse_adj'
+variable = 'LM_delayed_units'
+
+# Participants file
+participants_path = config['path']['participants']
+
+# Stats file
+statsfile = f'stats_ancova_{dataset}'
 
 # Define colors
 group_colors = {
@@ -87,7 +92,7 @@ for pid, info in participant_info.items():
 # Load matlab stats
 # -----------------------
 stats_folder = os.path.join('..', '..', 'results','stats','ancova')
-stats_file = [f for f in os.listdir(stats_folder) if f'ancova_{dataset}' in f]
+stats_file = [f for f in os.listdir(stats_folder) if f.startswith(statsfile)]
 stats_file = os.path.join(stats_folder, stats_file[0])
 statdata = sio.loadmat(stats_file, squeeze_me=True, struct_as_record=False)
 
@@ -126,8 +131,9 @@ results = participants.merge(cluster_avg,on='participant_id',how='left')
 if variable in ['mmse_adj', 'LM_immediate_units', 'LM_delayed_units']:
     fig, ax = plt.subplots(figsize=(3, 2.5))
 
-    x = sm.add_constant(results[[variable, 'age']])
-    y = results['cluster_avg']
+    # x = sm.add_constant(results[[variable, 'age']])
+    # y = results['cluster_avg']
+
     formula = f"cluster_avg ~ {variable} * (C(diagnosis, Treatment(reference='HC')) + age)"
 
     model = ols(formula = formula, data=results)

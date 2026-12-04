@@ -4,7 +4,7 @@ close all
 date = datetime('now','Format','yyyyMMdd');
 
 % Dataset
-dataset = 'FAM';
+dataset = 'UMEC';
 
 % Adds the functions and templates to the path.
 addpath ('functions');
@@ -170,51 +170,86 @@ statdata.template    = template;
 statdata.stats       = stats;
 statdata.config      = cfg;
 
+%% CBPT - Pairwise post-hoc tests
 
-% Post-hoc tests
-if strcmp(config.test, 'anova') | strcmp(config.test, 'ancova')
-    % Lists the possible pairs.
-    pairs      = nchoosek ( config.group, 2 );
-
-    % Initializes the statistics results cell.
-    pstats     = cell ( size ( pairs, 1 ), 1 );
-
-    % Goes through each pair wise comparison.
-    for pindex = 1: size ( pairs, 1 )
-
-        % Generates the design matrix.
-        design           = nan ( 1, numel ( data ) );
-
-        % Fills the design matrix.
-        for gindex = 1: numel ( pairs ( pindex, : ) )
-            hits             = ismember ( participants.group_merged, pairs ( pindex, gindex ) );
-            design ( hits )  = gindex;
-        end
-
-        % Lists only the valid data.
-        valid            = all ( isfinite ( design ), 1 );
+% Post-hoc tests (when setting to one numrandomization myft_statfun_anova
+% calculates pairwise tests with Tukey HSD correction)
+cfg = [];
+cfg.parameter        = 'apexp_imp';
+cfg.method           = 'analytic';
+cfg.statistic        = 'myft_statfun_anova';
+cfg.numrandomization = 1;
+cfg.design           = design ( :, valid );
+cfg.ivar             = 1;
+pstats_               = ft_sourcestatistics ( cfg, data ( valid ).sources );
 
 
-        % Calculates the statistics.
-        cfg.statistic        = 'ft_statfun_indepsamplesT';
-        cfg.tail             = 0;
-        cfg.method           = 'analytic';
-        cfg.correctm         = 'no';
-        cfg.design           = design ( :, valid );
-        cfg.ivar             = 1;
-
-        pstats { pindex }    = ft_sourcestatistics ( cfg, data ( valid ).sources );
-    end
-
-    % Concatenates the statistics for all the pairs.
-    pstats = cat ( 1, pstats {:} );
-
-    % Add to the output
-    statdata.pairs       = pairs;
-    statdata.pstats      = pstats;
-    statdata.config      = cfg;
+% format for plotting
+pairs      = nchoosek ( config.group, 2 );
+pstats     = cell ( size ( pairs, 1 ), 1 );
+aux = nan(size(pstats_.inside));
+inside = pstats_.inside;
+for pindex = 1: size ( pairs, 1 )
+    % Assign tpair (1210 cortical sources) to whole brain (4560 sources)
+    aux(inside) = pstats_.tpair(pindex,:);
+    pstats{pindex}.stat = aux;
+    aux(inside) = pstats_.ppair(pindex,:);
+    pstats{pindex}.prob = aux;
+    aux(inside) = pstats_.mean(pindex,:);
+    pstats{pindex}.mean = aux;
+    aux(inside) = pstats_.stder(pindex,:);
+    pstats{pindex}.stder = aux;
 
 end
+pstats = cat ( 1, pstats {:} );
+
+% Add to the output
+statdata.pairs       = pairs;
+statdata.pstats      = pstats;
+
+% %% Post-hoc tests (old)
+% if strcmp(config.test, 'anova') | strcmp(config.test, 'ancova')
+%     % Lists the possible pairs.
+%     pairs      = nchoosek ( config.group, 2 );
+% 
+%     % Initializes the statistics results cell.
+%     pstats     = cell ( size ( pairs, 1 ), 1 );
+% 
+%     % Goes through each pair wise comparison.
+%     for pindex = 1: size ( pairs, 1 )
+% 
+%         % Generates the design matrix.
+%         design           = nan ( 1, numel ( data ) );
+% 
+%         % Fills the design matrix.
+%         for gindex = 1: numel ( pairs ( pindex, : ) )
+%             hits             = ismember ( participants.group_merged, pairs ( pindex, gindex ) );
+%             design ( hits )  = gindex;
+%         end
+% 
+%         % Lists only the valid data.
+%         valid            = all ( isfinite ( design ), 1 );
+% 
+%         % Calculates the statistics.
+%         cfg.statistic        = 'ft_statfun_indepsamplesT';
+%         cfg.tail             = 0;
+%         cfg.method           = 'analytic';
+%         cfg.correctm         = 'no';
+%         cfg.design           = design ( :, valid );
+%         cfg.ivar             = 1;
+% 
+%         pstats { pindex }    = ft_sourcestatistics ( cfg, data ( valid ).sources );
+%     end
+% 
+%     % Concatenates the statistics for all the pairs.
+%     pstats = cat ( 1, pstats {:} );
+% 
+%     % Add to the output
+%     statdata.pairs       = pairs;
+%     statdata.pstats      = pstats;
+%     statdata.config      = cfg;
+% 
+% end
 
 % Saves the results of the statistics analysis.
 group_str = strjoin(config.group, '-');

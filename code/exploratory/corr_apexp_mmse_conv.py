@@ -29,14 +29,17 @@ fooof_path = config['path']['fooof']
 figs_folder = os.path.join('..', '..', 'figs','neuropsycho')
 os.makedirs(figs_folder, exist_ok=True)
 
-# Participants file
-participants_path = config['path']['participants_ageL1']
-
 # Dataset
 dataset = 'NEMOS'
 
 # Variable
-variable = 'LM_immediate_units'
+variable = 'mmse_adj'
+
+# Participants file
+participants_path = config['path']['participants_ageL1']
+
+# Stats file
+statsfile = f'stats_convancova_NEMOS_MCIconv-MCIstable'
 
 # Define colors
 group_colors = {
@@ -89,7 +92,7 @@ for pid, info in participant_info.items():
 # Load matlab stats
 # -----------------------
 stats_folder = os.path.join('..', '..', 'results','stats','ancova')
-stats_file = [f for f in os.listdir(stats_folder) if 'convancova_NEMOS_MCIconv-MCIstable_20261027' in f]
+stats_file = [f for f in os.listdir(stats_folder) if statsfile in f]
 stats_file = os.path.join(stats_folder, stats_file[0])
 statdata = sio.loadmat(stats_file, squeeze_me=True, struct_as_record=False)
 
@@ -128,8 +131,8 @@ results = participants.merge(cluster_avg,on='participant_id',how='left')
 if variable in ['mmse_adj', 'LM_immediate_units', 'LM_delayed_units']:
     fig, ax = plt.subplots(figsize=(3, 2.5))
 
-    x = sm.add_constant(results[[variable, 'age']])
-    y = results['cluster_avg']
+    # x = sm.add_constant(results[[variable, 'age']])
+    # y = results['cluster_avg']
     formula = f"cluster_avg ~ {variable} * (C(converter_name, Treatment(reference='MCIstable')) + age)"
 
     model = ols(formula=formula, data=results)
@@ -166,15 +169,12 @@ if variable in ['mmse_adj', 'LM_immediate_units', 'LM_delayed_units']:
             va='top',
             fontsize=10,
             fontname='Roboto'
+            # bbox=dict(facecolor='white',edgecolor='none',alpha=0.8,boxstyle='round,pad=0.3')
         )
 
     plt.xlabel(variable, fontname='Roboto', fontsize=12)
     plt.ylabel('Aperiodic exponent', fontname='Roboto', fontsize=12)
-    # plt.title(dataset, fontname='Roboto', fontsize=10)
-    handles, labels = ax.get_legend_handles_labels()
-    order = [1, 0]
-    plt.legend([handles[idx] for idx in order], [labels[idx] for idx in order], frameon=True, loc='lower left')
-
+    plt.legend(frameon=True, loc='lower left')
 
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
@@ -201,13 +201,6 @@ if variable == 'conversion_time':
     xpred = pd.DataFrame({'const':1, variable:xfit, 'age':subset['age'].mean()})
     yfit = model.predict(xpred)
 
-    # # Pearson's r
-    # x_ = subset['cluster_avg']
-    # y_ = subset[variable]
-    # mask = np.isfinite(x_) & np.isfinite(y_)
-    # res = pearsonr(x_[mask], y_[mask])
-    # print(f"Pearson R: R = {res.statistic:.3f}, p = {res.pvalue:.4g}")
-
     # Scatter plot
     plt.scatter(
         subset[variable],
@@ -223,25 +216,21 @@ if variable == 'conversion_time':
     plt.plot(xfit, yfit, color=group_colors.get(group, 'gray'),
              linewidth=2, label='_nolegend_')
 
-    # R and pval
-    if pval < 0.001:
-        txt = f'R = {corr:.2f}, p < 0.001'
-    else:
-        txt = f'R = {corr:.2f}, p = {pval:.3f}'
-
+    # Text
     ax.text(
         0.05, 0.95,
-        txt,
+        f'R² = {model.rsquared:.2f}, p = {model.f_pvalue:.3f}',
         transform=ax.transAxes,
         ha='left',
         va='top',
         fontsize=10,
         fontname='Roboto'
+        # bbox=dict(facecolor='white',edgecolor='none',alpha=0.8,boxstyle='round,pad=0.3')
     )
+
 
     plt.xlabel('Conversion time (months)', fontname='Roboto', fontsize=12)
     plt.ylabel('Aperiodic exponent', fontname='Roboto', fontsize=12)
-    # plt.title(dataset, fontname='Roboto', fontsize=10)
 
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
@@ -341,73 +330,6 @@ if variable == 'apoe':
 
     fig.supylabel('Aperiodic exponent', fontname='Roboto', fontsize=12)
     fig.supxlabel('APOE status', fontname='Roboto', fontsize=12)
-    # fig.suptitle(dataset)
-    plt.tight_layout()
-
-# -----------------
-# Differences between apexp and sex
-# ------------------
-if variable == 'sex':
-
-    sex_cat = ['f', 'm']
-    fig, axes = plt.subplots(1,3, figsize=(4, 2.5), sharey='row')
-
-    groups = list(group_colors[dataset].keys())
-
-    spacing = 0.3
-    positions = np.arange(len(sex_cat)) * spacing + 1
-
-    for ax, group in zip(axes, groups):
-
-        subset = results[results['diagnosis'] == group].copy()
-
-        box_data = [subset.loc[subset['sex'] == s, 'cluster_avg'] for s in sex_cat]
-        print(subset['sex'].value_counts().sort_index())
-
-        # T-test between E4- and E4+
-        t, p = stats.ttest_ind(box_data[0], box_data[1], equal_var=False)
-        print(f"ttest f vs m: t = {t:.3f}, p = {p:.4g}")
-
-
-        # Boxplot
-        bp = ax.boxplot(
-            box_data,
-            positions=positions,
-            labels=sex_cat,
-            widths=0.15,
-            patch_artist=True,
-            showfliers=False,
-            boxprops=dict(facecolor='none', edgecolor='#5A5A5A', linewidth=1.5),
-            medianprops=dict(color='#5A5A5A', linewidth=3),
-            whiskerprops=dict(color='#5A5A5A', linewidth=1.5),
-            capprops=dict(color='#5A5A5A', linewidth=1.5),
-        )
-
-        # Raw scattered data
-        for i, s in enumerate(sex_cat):
-            y = subset.loc[subset['sex'] == s, 'cluster_avg']
-            # Jittered x positions
-            x = np.random.normal(loc=positions[i], scale=0.05, size=len(y))
-            ax.scatter(x, y,
-                color=group_colors[dataset].get(group, 'gray'),
-                edgecolors='none',
-                alpha=0.4,
-                s = 40,
-                zorder=1,
-            )
-
-        ax.set_xmargin(-0.2)
-
-        ax.title.set_text(group)
-
-        ax.spines['top'].set_visible(False)
-        ax.spines['right'].set_visible(False)
-        ax.spines['bottom'].set_visible(False)
-        ax.spines['left'].set_color('#9d9d9c')
-        ax.tick_params(axis='both', colors='#9d9d9c')
-
-    fig.supylabel('Aperiodic exponent', fontname='Roboto', fontsize=12)
-    fig.supxlabel('Sex', fontname='Roboto', fontsize=12)
     # fig.suptitle(dataset)
     plt.tight_layout()
 

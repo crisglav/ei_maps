@@ -14,7 +14,7 @@ txt = fileread( fullfile ('..', 'config_megtusalen.json' ));
 config = jsondecode(txt);
 
 % Groups
-config.group = {'MCIconv', 'MCIstable'};
+config.group = {'HC','MCIconv'};
 
 % Sets the options for the statsitics.
 config.test            = 'ancova';

@@ -43,7 +43,7 @@ os.makedirs(figs_folder, exist_ok=True)
 
 # Parameters for statistical tests
 parcellation_file = os.path.join('..', '..', 'data', 'templates', 'parcellation.nii')
-n_perm = 1000
+n_perm = 1
 n_proc = 12
 seed = 1234
 
@@ -138,7 +138,6 @@ zdata = zscore(mean_apexp, nan_policy='omit')
 # Reshape into 3d grid (x,y,z) Use fortran order!
 zdata3d = zdata.reshape(np.shape(brain_mask), order='F')
 
-
 # ------------------------
 # Correlations
 # ------------------------
@@ -171,9 +170,8 @@ for ax, (receptor_name, receptor_img) in zip(axes, resampled_receptors.items()):
 
     print(f"{receptor_name} | R = {corr:.3f}, p = '{pval:.4g}")
 
-    # Flatten again receptor data and apexp for visualization
+    # Flatten receptor data for visualization
     receptor_flat = receptor_data.flatten(order='F')
-    apexp_flat = zdata.flatten(order='F')
 
     # --------------------
     # Scatter plot
