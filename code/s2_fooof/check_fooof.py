@@ -21,6 +21,7 @@ import pandas as pd
 # -----------------------
 config_file = os.path.join('..','config_megtusalen.json')
 config = json.load(open(config_file))
+l1_flag = False
 
 # Project root
 project_root = config['path']['project_root']
@@ -39,7 +40,10 @@ cortical = np.isin(area, roi)
 cortical_idx = np.where(cortical)[0]
 
 # Load participants xlsx
-participants = pd.read_excel(config['path']['participants'])
+if l1_flag:
+    participants = pd.read_excel(config['path']['participants_ageL1'])
+else:
+    participants = pd.read_excel(config['path']['participants'])
 
 # List all fooof files from sesssions 1 and 2
 fooofpathL1 = os.path.join(project_root, 'L1', config['path']['fooof'])
@@ -105,7 +109,7 @@ assert (
 ), 'Files and participants are not in the same order.'
 
 
-discard_subjects = []
+discard_recordings = []
 
 for id, filepath in files.items():
     # with open(os.path.join( fooof_path, file), 'rb') as f:
@@ -163,7 +167,7 @@ for id, filepath in files.items():
 
             # If the whole roi is missing - discard subject
             if all(np.isnan(apexp_roi)):
-                discard_subjects.append(fooofdata['subject'])
+                discard_recordings.append(fooofdata['subject'])
                 break
 
             # If there are missing values in this roi try to impute them
@@ -171,7 +175,7 @@ for id, filepath in files.items():
                 # If more than 50% of the positions of the roi are missing - discard subject
                 per = np.sum(np.isnan(apexp_roi)) / len(apexp_roi)
                 if per > 0.5:
-                    discard_subjects.append(fooofdata['subject'])
+                    discard_recordings.append(fooofdata['subject'])
                     break
                 else:
                 # Impute missing values for that roi with the roi's average
@@ -195,10 +199,14 @@ for id, filepath in files.items():
     # }
 
     # Save to disk
-    outpath = os.path.join(os.path.dirname(filepath), f'{subject}_{task}_{channel}_fooof_sources_imp.mat')
-    sio.savemat(outpath, fooofdata, do_compression=False)
+    if id not in discard_recordings:
+        outpath = os.path.join(os.path.dirname(filepath), f'{subject}_{task}_{channel}_fooof_sources_imp.mat')
+        sio.savemat(outpath, fooofdata, do_compression=False)
 print('done.')
 
 # Update participants table
-participants['fooofok'] = ~participants['participant_id'].isin(discard_subjects)
-participants.to_excel(config['path']['participants'], index=False)
+participants['fooofok'] = ~participants['participant_id'].isin(discard_recordings)
+if l1_flag:
+    participants.to_excel(config['path']['participants_ageL1'], index=False)
+else:
+    participants.to_excel(config['path']['participants'], index=False)

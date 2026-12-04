@@ -14,7 +14,7 @@ np.random.seed(42)
 # Config
 # -----------------------
 # Dataset
-dataset = 'NEMOS'
+dataset = 'FAM'
 
 if dataset == 'NEMOS':
     groups = ['HC', 'MCI', 'AD']

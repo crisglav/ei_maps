@@ -18,7 +18,7 @@ clc;
 date = datetime('now','Format','yyyyMMdd');
 
 % Whether to include converters L2 as AD or not
-conv_flag = false;
+l1_flag = false;
 
 % Read config from json file
 txt = fileread(fullfile ('..', 'config_megtusalen.json' ));
@@ -42,7 +42,7 @@ participants = megtusalen(:,{'project_id', 'participant_id', 'age',	'sex', 'grou
 % longitudinal recording by ses2 of those participants to increse the N of
 % our AD group.
 participants.session = repmat({'L1'}, n, 1);
-if conv_flag
+if ~l1_flag
     conv_mask = and(converters.diagnosis_L2 == 'AD', converters.has_meg);
     participants.group(conv_mask) = {'CONV'};
     participants.diagnosis(conv_mask) = {'AD'};
@@ -189,10 +189,10 @@ participants.included = included;
 
 %% Save data
 participants_included = participants(included,{'participant_id','session','age','sex','diagnosis','group','converter','conversion_time','family_history','edu_years','APOE','mmse_adj', 'LM_immediate_units', 'LM_delayed_units'});
-if conv_flag
-    filename = strcat('../../data/participants/participants_', string(date), '.xlsx');
-else
+if l1_flag
     filename = strcat('../../data/participants/participants_L1_', string(date), '.xlsx');
+else
+    filename = strcat('../../data/participants/participants_', string(date), '.xlsx');
 end
 
 writetable(participants_included, filename);

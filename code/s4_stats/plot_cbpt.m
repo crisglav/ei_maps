@@ -2,6 +2,9 @@ clc
 clear
 close all
 
+% Save figures to disk
+savefig = true;
+
 % Adds the functions and templates to the path.
 addpath ( fullfile ( 'functions') );
 
@@ -12,7 +15,7 @@ config = jsondecode(txt);
 % Defines the input and output paths.
 config.path.stats     = fullfile( '..','..','results', 'stats', 'ancova');
 config.path.figs      = fullfile( '..','..', 'figs', 'stats', 'ancova');
-config.path.patt  = 'stats_convancova_NEMOS_MCIconv-MCIstable_20261027.mat';
+config.path.patt  = 'stats_ancova_NEMOS_MCIneg-MCI-AD_20261204.mat';
 
 % Adds, if needed, the FieldTrip folder to the path.
 addpath ( config.path.ft_path )
@@ -78,8 +81,10 @@ for findex = 1: numel ( files )
     my_plotbrains ( statssurfl, statssurfr, 'f statistic',[],cmap)
 
     % Saves the figure.
-    print ( '-r150', '-dtiff', fullfile( config.path.figs, sprintf('%s_%s_%s.tiff', dataset, contrast, date ) ) )
-    close
+    if savefig
+        print ( '-r150', '-dtiff', fullfile( config.path.figs, sprintf('%s_%s_%s.tiff', dataset, contrast, date ) ) )
+        close
+    end
 
     if strcmp(statdata.test,'anova') | strcmp(statdata.test,'ancova')
         % Goes through each pair.
@@ -95,10 +100,11 @@ for findex = 1: numel ( files )
                 continue
             end
 
-            % If no significant clusters continue
-            if isempty(find(stats.prob<0.05, 1))
-                continue
-            end
+            % % If no significant clusters continue
+            % if isempty(find(stats.prob<0.05, 1))
+            %     continue
+            % end
+            
             index      = any ( stats.mask, 1 );
             index      = cumsum ( index );
             index      = index > 0 & index <= max ( index );
@@ -109,7 +115,7 @@ for findex = 1: numel ( files )
             stats.stat = sum ( stats.stat ( :, index ), 2 );
             stats.mask = double ( stats.mask );
 
-            % Non-significant results are plotted as semit-transparent.
+            % Non-significant results are plotted as semi-transparent.
             stats.mask ( stats.mask == 0 ) = 0.1;
 
             % Interpolates the stats data to the surface.
@@ -128,8 +134,10 @@ for findex = 1: numel ( files )
             my_plotbrains ( statssurfl, statssurfr, 't statistic', [-4, 4], cmap)
 
             % Saves the figure.
-            print ( '-r150', '-dtiff', fullfile ( config.path.figs, sprintf ( '%s_posthoc - %s v %s_%s_cb.tiff', dataset, statdata.pairs { pindex, 1 }, statdata.pairs { pindex, 2 } , date ) ) )
-            close
+            if savefig
+                print ( '-r150', '-dtiff', fullfile ( config.path.figs, sprintf ( '%s_posthoc - %s v %s_%s_cb.tiff', dataset, statdata.pairs { pindex, 1 }, statdata.pairs { pindex, 2 } , date ) ) )
+                close
+            end
         end
     end
 end
