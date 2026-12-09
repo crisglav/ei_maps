@@ -13,9 +13,9 @@ txt = fileread( fullfile ('..', 'config_megtusalen.json' ));
 config = jsondecode(txt);
 
 % Defines the input and output paths.
-config.path.stats     = fullfile( '..','..','results', 'stats', 'ancova');
-config.path.figs      = fullfile( '..','..', 'figs', 'stats', 'ancova');
-config.path.patt  = 'stats_ancova_NEMOS_MCIneg-MCI-AD_20261204.mat';
+config.path.stats     = fullfile( '..','..','results', 'stats', 'ttest');
+config.path.figs      = fullfile( '..','..', 'figs', 'stats', 'ttest');
+config.path.patt  = 'stats_convttest_NEMOS_MCIstable-MCIconv_20261209.mat';
 
 % Adds, if needed, the FieldTrip folder to the path.
 addpath ( config.path.ft_path )
@@ -75,10 +75,18 @@ for findex = 1: numel ( files )
     statssurfl    = my_grid2surf ( cfg, stats, 'surface_white_left.mat',  'surface_inflated_left_caret.mat' );
     statssurfr    = my_grid2surf ( cfg, stats, 'surface_white_right.mat', 'surface_inflated_right_caret.mat' );
     
-    % Sequential map for f statistic
+    % Sequential map for statistic
     cmap = diverging_map(linspace(0,1,128),[0.865, 0.865, 0.865], [0.706, 0.016, 0.150]);
 
-    my_plotbrains ( statssurfl, statssurfr, 'f statistic',[],cmap)
+    if strcmp(statdata.test,'ttest')
+        statistic = 't statistic';
+        cmap = diverging_map(linspace(0,1,128),[0.230, 0.299, 0.754], [0.706, 0.016, 0.150]);
+    else
+        statistic = 'f statistic';
+        cmap = diverging_map(linspace(0,1,128),[0.865, 0.865, 0.865], [0.706, 0.016, 0.150]);
+    end
+
+    my_plotbrains ( statssurfl, statssurfr, statistic,[],cmap)
 
     % Saves the figure.
     if savefig
