@@ -13,7 +13,6 @@ from statsmodels.formula.api import ols
 from statsmodels.stats.proportion import proportions_chisquare
 from statsmodels.stats.multicomp import pairwise_tukeyhsd
 from statsmodels.stats.multitest import multipletests
-from traits.trait_types import false
 from itertools import combinations
 
 np.random.seed(42)
@@ -22,7 +21,7 @@ np.random.seed(42)
 # Config
 # -----------------------
 # Dataset
-dataset = 'FAM'
+dataset = 'UMEC'
 
 if dataset == 'NEMOS':
     groups = ['HC', 'MCI', 'AD']
@@ -57,8 +56,8 @@ receptor_colors = {
     'GABA_a5': '#42a5f5',
 
     # Acetylcholine
-    'ACh_a4b2': '#F06292',
-    'ACh_M1': '#F06292',
+    # 'ACh_a4b2': '#F06292',
+    # 'ACh_M1': '#F06292',
 }
 
 # -----------------------
@@ -80,8 +79,10 @@ results = pd.read_csv(results_file)
 
 # Merge participant's file with correlations
 results = participants.merge(results,on='participant_id',how='left')
-# fname = os.path.join('..', '..', 'results', f'corr_apexp_receptors_{dataset}_20260831_results.csv')
-# results.to_csv(fname, sep = '\t')
+
+# Include Fisher's z transform to R coefficients
+for receptor in receptor_colors:
+    results[f'z_{receptor}'] = np.arctanh(results[f'corr_{receptor}'])
 
 # -----------------------
 # Percentage of significant correlations
@@ -91,11 +92,13 @@ if plot_groups:
     for i, receptor in enumerate(receptor_colors):
         corr_col = f'corr_{receptor}'
         pval_col = f'pval_{receptor}'
+        z_col = f'z_{receptor}'
 
         for group in groups:
             subset = results[results['diagnosis'] == group]
 
-            y = subset[corr_col]
+            # y = subset[corr_col]
+            y = subset[z_col]
             pvals = subset[pval_col]
             significant = pvals < 0.05
             non_significant = pvals >= 0.05
@@ -104,10 +107,14 @@ if plot_groups:
 
             persig = (sum((significant)) / len(significant)) * 100
             pernonsig = (sum(non_significant) / len(non_significant)) * 100
-            medianR = np.median(y)
-            iqrR = stats.iqr(y)
+            # medianR = np.median(y)
+            # iqrR = stats.iqr(y)
+            medianZ = np.median(y)
+            iqrZ = stats.iqr(y)
+            medianR = np.tanh(medianZ)
+            iqrR = np.tanh(iqrZ)
 
-            print(f'{receptor} | {group} : significant {persig:.2f}%, ({pernonsig:.2f})%, medianR {medianR:.2f} ({iqrR:.2f})')
+            print(f'{receptor} | {group} : significant {persig:.2f}%, ({pernonsig:.2f})%, medianR = {np.median(subset[corr_col]): .2f}, medianR (Fisher) = {medianR:.2f} ({iqrR:.2f})')
 
 else:
     for i, receptor in enumerate(receptor_colors):
@@ -239,8 +246,9 @@ print("ANOVA")
 anovapval = []
 for i, receptor in enumerate(receptor_colors):
     corr_col = f'corr_{receptor}'
+    z_col = f'z_{receptor}'
 
-    formula = f'{corr_col} ~ C(diagnosis)'
+    formula = f'{z_col} ~ C(diagnosis)'
     model = ols(formula, data=results).fit()
     table = sm.stats.anova_lm(model, typ=2)
     pval = table.loc['C(diagnosis)', 'PR(>F)']
@@ -253,7 +261,7 @@ for i, receptor in enumerate(receptor_colors):
         print("ANOVA significant")
 
         tukey = pairwise_tukeyhsd(
-            endog=results[corr_col],
+            endog=results[z_col],
             groups=results['diagnosis'],
             alpha=0.05
         )
