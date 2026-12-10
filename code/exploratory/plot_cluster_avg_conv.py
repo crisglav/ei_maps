@@ -87,8 +87,8 @@ for pid, info in participant_info.items():
 # -----------------------
 # Load matlab stats
 # -----------------------
-stats_folder = os.path.join('..', '..', 'results', 'stats', 'ancova')
-stats_file = [f for f in os.listdir(stats_folder) if f'convancova_{dataset}' in f]
+stats_folder = os.path.join('..', '..', 'results', 'stats', 'ttest')
+stats_file = [f for f in os.listdir(stats_folder) if f'convttest_{dataset}' in f]
 stats_file = os.path.join(stats_folder, stats_file[0])
 statdata = sio.loadmat(stats_file, squeeze_me=True, struct_as_record=False)
 
@@ -208,7 +208,7 @@ plt.rcParams['font.family'] = 'Roboto'
 plt.rcParams['font.size'] = 10
 
 # Save figure
-output_file = os.path.join(figs_folder, f'cluster_avg_{dataset}_conv_20260918.svg')
+output_file = os.path.join(figs_folder, f'cluster_avg_{dataset}_conv_20261209.svg')
 plt.savefig(output_file, dpi=300, transparent=True, bbox_inches='tight')
 plt.close()
 print(f'Saved figure: {output_file}')

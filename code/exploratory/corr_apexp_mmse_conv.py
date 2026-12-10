@@ -33,7 +33,7 @@ os.makedirs(figs_folder, exist_ok=True)
 dataset = 'NEMOS'
 
 # Variable
-variable = 'mmse_adj'
+variable = 'apoe'
 
 # Participants file
 participants_path = config['path']['participants_ageL1']
@@ -46,6 +46,7 @@ group_colors = {
     "MCIstable": "#FB8C00",
     "MCIconv": "#795548"
 }
+group_label = {'non-converter', 'converter'}
 
 # -----------------------
 # Load participants metadata
@@ -91,8 +92,8 @@ for pid, info in participant_info.items():
 # -----------------------
 # Load matlab stats
 # -----------------------
-stats_folder = os.path.join('..', '..', 'results','stats','ancova')
-stats_file = [f for f in os.listdir(stats_folder) if statsfile in f]
+stats_folder = os.path.join('..', '..', 'results','stats','ttest')
+stats_file = [f for f in os.listdir(stats_folder) if f'convttest_{dataset}' in f]
 stats_file = os.path.join(stats_folder, stats_file[0])
 statdata = sio.loadmat(stats_file, squeeze_me=True, struct_as_record=False)
 
@@ -145,6 +146,11 @@ if variable in ['mmse_adj', 'LM_immediate_units', 'LM_delayed_units']:
         xpred = pd.DataFrame({'const': 1, variable: xfit, 'age': subset['age'].mean(), 'converter_name': group})
         yfit = res.predict(xpred)
 
+        label = {
+            'MCIstable': 'non-conv',
+            'MCIconv': 'conv'
+        }.get(group, group)
+
         # Scatter plot
         plt.scatter(
             subset[variable],
@@ -153,7 +159,7 @@ if variable in ['mmse_adj', 'LM_immediate_units', 'LM_delayed_units']:
             edgecolors='none',
             alpha=0.4,
             s = 40,
-            label=group
+            label=label
         )
 
         # Linear fit plot
@@ -209,7 +215,7 @@ if variable == 'conversion_time':
         edgecolors='none',
         alpha=0.7,
         s = 40,
-        label=group
+        label=group_label
     )
 
     # Linear fit plot
@@ -334,7 +340,7 @@ if variable == 'apoe':
     plt.tight_layout()
 
 # Save figure
-output_file = os.path.join(figs_folder, f'corr_apexp_{variable}_{dataset}_conv_20260918.svg')
+output_file = os.path.join(figs_folder, f'corr_apexp_{variable}_{dataset}_conv_20261209.svg')
 plt.savefig(output_file, dpi=300, transparent=True, bbox_inches='tight')
 plt.close()
 print(f'Saved figure: {output_file}')
