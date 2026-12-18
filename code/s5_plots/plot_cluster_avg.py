@@ -35,10 +35,7 @@ os.makedirs(figs_folder, exist_ok=True)
 participants_path = config['path']['participants']
 
 # Dataset
-dataset = 'UMEC'
-
-# Variable
-variable = 'mmse_adj'
+dataset = 'NEMOS'
 
 # Define colors
 group_colors = {

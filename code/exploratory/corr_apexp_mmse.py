@@ -29,10 +29,10 @@ figs_folder = os.path.join('..', '..', 'figs','neuropsycho')
 os.makedirs(figs_folder, exist_ok=True)
 
 # Dataset
-dataset = 'UMEC'
+dataset = 'NEMOS'
 
 # Variable
-variable = 'LM_delayed_units'
+variable = 'mmse_adj'
 
 # Participants file
 participants_path = config['path']['participants']

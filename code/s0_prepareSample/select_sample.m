@@ -18,7 +18,7 @@ clc;
 date = datetime('now','Format','yyyyMMdd');
 
 % Whether to include converters L2 as AD or not
-l1_flag = false;
+l1_flag = true;
 
 % Read config from json file
 txt = fileread(fullfile ('..', 'config_megtusalen.json' ));
@@ -190,9 +190,9 @@ participants.included = included;
 %% Save data
 participants_included = participants(included,{'participant_id','session','age','sex','diagnosis','group','converter','conversion_time','family_history','edu_years','APOE','mmse_adj', 'LM_immediate_units', 'LM_delayed_units'});
 if l1_flag
-    filename = strcat('../../data/participants/participants_L1_', string(date), '.xlsx');
+    filename = strcat('../../data/participants/participants_L1_20260717.xlsx');
 else
-    filename = strcat('../../data/participants/participants_', string(date), '.xlsx');
+    filename = strcat('../../data/participants/participants_20260717.xlsx');
 end
 
 writetable(participants_included, filename);

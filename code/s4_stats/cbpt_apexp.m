@@ -4,7 +4,7 @@ close all
 date = datetime('now','Format','yyyyMMdd');
 
 % Dataset
-dataset = 'UMEC';
+dataset = 'NEMOS';
 
 % Adds the functions and templates to the path.
 addpath ('functions');

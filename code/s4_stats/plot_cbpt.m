@@ -15,7 +15,7 @@ config = jsondecode(txt);
 % Defines the input and output paths.
 config.path.stats     = fullfile( '..','..','results', 'stats', 'ttest');
 config.path.figs      = fullfile( '..','..', 'figs', 'stats', 'ttest');
-config.path.patt  = 'stats_convttest_NEMOS_MCIstable-MCIconv_20261209.mat';
+config.path.patt  = 'stats_convttest_NEMOS_MCIstable-MCIconv_20261216.mat';
 
 % Adds, if needed, the FieldTrip folder to the path.
 addpath ( config.path.ft_path )

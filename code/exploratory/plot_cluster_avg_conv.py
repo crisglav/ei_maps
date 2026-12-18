@@ -208,7 +208,7 @@ plt.rcParams['font.family'] = 'Roboto'
 plt.rcParams['font.size'] = 10
 
 # Save figure
-output_file = os.path.join(figs_folder, f'cluster_avg_{dataset}_conv_20261209.svg')
+output_file = os.path.join(figs_folder, f'cluster_avg_{dataset}_conv_20261216.svg')
 plt.savefig(output_file, dpi=300, transparent=True, bbox_inches='tight')
 plt.close()
 print(f'Saved figure: {output_file}')

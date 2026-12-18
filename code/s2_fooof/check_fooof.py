@@ -21,7 +21,7 @@ import pandas as pd
 # -----------------------
 config_file = os.path.join('..','config_megtusalen.json')
 config = json.load(open(config_file))
-l1_flag = False
+l1_flag = True
 
 # Project root
 project_root = config['path']['project_root']
