@@ -42,7 +42,7 @@ n_proc = 12
 seed = 1234
 
 # Dataset
-dataset = ('NEMOS')
+dataset = 'FAM'
 
 # -----------------------
 # Load participants metadata
@@ -95,8 +95,14 @@ print(f'Loaded {len(resampled_receptors)} receptors')
 # Brain mask and parcellation for spatial nulls
 # -----------------------
 parcellation_img = nib.load(parcellation_file)
-brain_mask = parcellation_img.get_fdata() != 0
+# brain_mask = parcellation_img.get_fdata() != 0
 
+# FIX. Brain_mask in fortran order
+par = parcellation_img.get_fdata()
+brain_mask = par != 0
+mask_f = par.ravel(order='F') > 0
+ijk = np.unravel_index(np.flatnonzero(mask_f), par.shape, order='F')   # parcels 1..N, in order
+assert np.array_equal(par[ijk], np.arange(1, mask_f.sum() + 1)), 'Parcel order mismatch'
 # ------------------------
 # Correlations
 # ------------------------
@@ -110,16 +116,21 @@ for receptor_name, receptor_img in resampled_receptors.items():
 
     # Extract receptor data in the brain mask
     receptor_data = images.load_data(receptor_img)
-    receptor_data = receptor_data[brain_mask]
+    # receptor_data = receptor_data[brain_mask]
+    # FIX
+    receptor_vec = receptor_data[ijk]  # parcel order
 
     # Create a spatial null for this receptor
     print(f'\nComputing nulls for receptor: {receptor_name}')
-    nulls_flat = nulls.burt2020(receptor_data, atlas='mni152', density='2mm', parcellation=parcellation_img,
+    nulls_flat = nulls.burt2020(receptor_vec, atlas='mni152', density='2mm', parcellation=parcellation_img,
         n_perm=n_perm, n_proc=n_proc, seed=seed)
 
     # Embed spatial nulls into the 3D source grid
-    nulls_4d = np.zeros(brain_mask.shape + (n_perm,), dtype=nulls_flat.dtype)
-    nulls_4d[brain_mask, :] = nulls_flat
+    # nulls_4d = np.zeros(par.shape + (n_perm,), dtype=nulls_flat.dtype)
+    # nulls_4d[brain_mask, :] = nulls_flat
+    # FIX
+    nulls_4d = np.zeros(par.shape + (n_perm,), dtype=nulls_flat.dtype)
+    nulls_4d[ijk] = nulls_flat
 
     # Loop over subjects
     for pid, apexp_file in apexp_files.items():
@@ -158,7 +169,7 @@ for receptor_name, receptor_img in resampled_receptors.items():
 # -----------------------
 # Save results
 # -----------------------
-output_file = os.path.join(results_path, f'corr_apexp_receptors_{dataset}_20260831.csv')
+output_file = os.path.join(results_path, f'corr_apexp_receptors_{dataset}_20261218.csv')
 
 corr_df = pd.DataFrame(results.values())
 corr_df.to_csv(output_file, index=False)

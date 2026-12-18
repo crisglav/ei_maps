@@ -43,12 +43,12 @@ os.makedirs(figs_folder, exist_ok=True)
 
 # Parameters for statistical tests
 parcellation_file = os.path.join('..', '..', 'data', 'templates', 'parcellation.nii')
-n_perm = 1
+n_perm = 1000
 n_proc = 12
 seed = 1234
 
 # Dataset
-dataset = ('FAM')
+dataset = 'FAM'
 
 # -----------------------
 # Load participants metadata
@@ -214,7 +214,7 @@ for ax, (receptor_name, receptor_img) in zip(axes, resampled_receptors.items()):
     )
 
 # Save figure
-output_file = os.path.join(figs_folder, f'scatter_{dataset}_02102026.svg')
+output_file = os.path.join(figs_folder, f'scatter_{dataset}_20261218_c.svg')
 plt.savefig(output_file, dpi=300, transparent=True, bbox_inches='tight')
 plt.close()
 print(f'Saved figure: {output_file}')

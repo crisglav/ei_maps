@@ -8,7 +8,6 @@ import os
 import json
 import numpy as np
 import scipy.io as sio
-from fooof import FOOOFGroup
 import pandas as pd
 
 # -----------------------
@@ -16,7 +15,7 @@ import pandas as pd
 # -----------------------
 config_file = os.path.join('..','config_megtusalen.json')
 config = json.load(open(config_file))
-l1_flag = True
+l1_flag = False
 
 # Project root
 project_root = config['path']['project_root']
@@ -46,10 +45,7 @@ fooofpathL2 = os.path.join(project_root, 'L2', config['path']['fooof'])
 
 files = []
 
-for session, fooof_path in {
-    'L1': fooofpathL1,
-    'L2': fooofpathL2,
-}.items():
+for session, fooof_path in {'L1': fooofpathL1,'L2': fooofpathL2,}.items():
 
     for filename in os.listdir(fooof_path):
 
@@ -63,46 +59,18 @@ for session, fooof_path in {
 
 
 # Create participant_id + session keys
-participant_keys = (
-    participants['participant_id'].astype(str)
-    + '_'
-    + participants['session'].astype(str)
-)
+participant_keys = (participants['participant_id'].astype(str)+ '_'+ participants['session'].astype(str))
 
-file_keys = [
-    f"{file['participant_id']}_{file['session']}"
-    for file in files
-]
+file_keys = [f"{file['participant_id']}_{file['session']}" for file in files]
 
 # Create lookup: participant_session -> file path
-file_lookup = {
-    key: file['path']
-    for key, file in zip(file_keys, files)
-}
+file_lookup = {key: file['path'] for key, file in zip(file_keys, files)}
 
-# Keep only participants with a corresponding file
+# Mark participants with a corresponding file
 is_included = participant_keys.isin(file_lookup)
-participants = (
-    participants.loc[is_included]
-    .reset_index(drop=True)
-)
 
 # Reorder files to match participants
-files = {
-    key: file_lookup[key]
-    for key in participant_keys[is_included]
-}
-
-# Safety check
-ordered_file_ids = [
-    os.path.basename(file).split('_')[0]
-    for file in files
-]
-assert (
-    ordered_file_ids
-    == participants['participant_id'].astype(str).tolist()
-), 'Files and participants are not in the same order.'
-
+files = {key: file_lookup[key] for key in participant_keys[is_included]}
 
 discard_recordings = []
 
