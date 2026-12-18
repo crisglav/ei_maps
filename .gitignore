@@ -2,7 +2,8 @@
 *.asv
 *.nii
 *.nii.gz
+*.xlsx
+*.xls
+code/s0_prepareSample
 results/
 figs/
-*.xlsx
-
