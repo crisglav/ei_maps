@@ -14,7 +14,6 @@
 % 7. Healthy participants must not have a negative neuropsychological assessment.
 % 8. Participant must have a computed LCMV beamformer
 %
-%
 % Cristina Gil Avila, 18/12/2026, C3N
 
 clear; close all; clc;
@@ -24,7 +23,7 @@ clear; close all; clc;
 % characteristics of the first recording. If false, the second longitudinal
 % recording of participants from the NEMOS dataset is used and the
 % participants excel file is created.
-l1_flag = false;
+l1_flag = true;
 
 % Flag to overwrite the excel file
 overwrite = true;
@@ -179,11 +178,17 @@ fclose(fid);
 participants.included = included;
 
 %% Save data
+output_dir = '../../data/participants/';
+if ~exist(output_dir, 'dir')
+    mkdir(output_dir);
+end
+
 participants_included = participants(included,{'participant_id','session','age','sex','diagnosis','group','converter','conversion_time','family_history','edu_years','APOE','mmse_adj', 'LM_immediate_units', 'LM_delayed_units'});
+
 if l1_flag
-    filename = strcat('../../data/participants/participants_L1_20260717.xlsx');
+    filename = fullfile(output_dir, 'participants_L1_20260717.xlsx');
 else
-    filename = strcat('../../data/participants/participants_20260717.xlsx');
+    filename = fullfile(output_dir, 'participants_20260717.xlsx');
 end
 
 if overwrite
