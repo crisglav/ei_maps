@@ -1,37 +1,46 @@
-%% Select sample from Megtusalen dataset
-% 
-% This script selects the sample to be used at the ei_maps project based on
-% the inclusion and exclusion criteria defined below.
+%% Select participants from MEGTUSALEN based on inclusion/exclusion criteria
 %
-% The diagcog score was created to assess which participants labeled 
-% healthy passed the neuropsychological scores. For more information on how
-% this variable was created, check the script
-% megtusalen_validation2026/code/generate_diagcog.m
+% The diagcog score assesses whether healthy participants passed the
+% neuropsychological tests.
 %
-% Cristina Gil Avila, 27/08/2026, C3N
+% Inclusion/exclusion criteria (applied in this order):
+% 0. Participant must not be included in several studies.
+% 1. Participant must have a confirmed group label.
+% 2. Participant must have basic demographic data (age, gender)
+% 3. Participant must have MEG data
+% 4. Participant must have an ok MRI (no tumors, no large lessions)
+% 5. Participant must  have a Geriatric Depression Score < 15
+% 6. Healthy participants must have have a MMSE >= 26
+% 7. Healthy participants must not have a negative neuropsychological assessment.
+% 8. Participant must have a computed LCMV beamformer
+%
+%
+% Cristina Gil Avila, 18/12/2026, C3N
 
+clear; close all; clc;
+%% Config
 
-clear all;
-close all;
-clc;
-%% Load participants data
-date = datetime('now','Format','yyyyMMdd');
+% If true the participants_L1 excel file is created with the sample
+% characteristics of the first recording. If false, the second longitudinal
+% recording of participants from the NEMOS dataset is used and the
+% participants excel file is created.
+l1_flag = false;
 
-% Whether to include converters L2 as AD or not
-l1_flag = true;
+% Flag to overwrite the excel file
+overwrite = true;
 
-% Read config from json file
-txt = fileread(fullfile ('..', 'config_megtusalen.json' ));
-config = jsondecode(txt);
+% Path to project root
+project_root  = 'C:\Users\Cristina\megtusalen';
+
+% Paths to participants data
+megtusalen_participants_l1 = 'C:\Users\Cristina\megtusalen\L1\data\participants\participants_megtusalen_corrected_diagcog_20260717.xlsx';
+megtusalen_participants_l2 = 'C:\Users\Cristina\megtusalen\L2\data\participants\participants_megtusalen_L2_20260717.xlsx';
+
+%% Load participants metadata
 
 % Load megtusalen first session data with diagcog scores.
-megtusalen = readtable(config.path.participants_L1, 'Filetype', 'spreadsheet');
+megtusalen = readtable(megtusalen_participants_l1, 'Filetype', 'spreadsheet');
 n = height(megtusalen);
-
-% Load second session data to increase the size of the AD group
-opts = detectImportOptions(config.path.participants_L2);
-opts.VariableTypes = {'char','char','single','categorical','logical','logical','logical','char'};
-converters = readtable(config.path.participants_L2,opts);
 
 % Create participants table based on selected megtusalen colums
 participants = megtusalen(:,{'project_id', 'participant_id', 'age',	'sex', 'group', 'diagnosis', ...
@@ -43,30 +52,32 @@ participants = megtusalen(:,{'project_id', 'participant_id', 'age',	'sex', 'grou
 % our AD group.
 participants.session = repmat({'L1'}, n, 1);
 if ~l1_flag
-    conv_mask = and(converters.diagnosis_L2 == 'AD', converters.has_meg);
-    participants.group(conv_mask) = {'CONV'};
-    participants.diagnosis(conv_mask) = {'AD'};
-    participants.age(conv_mask) = converters.age_L2(conv_mask);
-    participants.session(conv_mask) = {'L2'};
+    % Load second session data 
+    opts = detectImportOptions(megtusalen_participants_l2);
+    opts.VariableTypes = {'char','char','single','categorical','logical','logical','logical','char'};
+    converters = readtable(megtusalen_participants_l2,opts);
+
+    [found, idx] = ismember(participants.participant_id, converters.participant_id);
+    is_conv = false(n, 1);
+    is_conv(found) = converters.diagnosis_L2(idx(found)) == 'AD' & converters.has_meg(idx(found));
+
+    participants.group(is_conv)     = {'CONV'};
+    participants.diagnosis(is_conv) = {'AD'};
+    participants.age(is_conv)       = converters.age_L2(idx(is_conv));
+    participants.session(is_conv)   = {'L2'};
 end
 % Transform to categorical diagnosis and sex variables
 participants.diagnosis = categorical(participants.diagnosis);
 participants.sex = categorical(participants.sex);
 
-
 %% Inclusion and exclusion criteria
 
-% Participant must not be included in several studies.
-% 1. Participant must have a confirmed group label.
-% 2. Participant must have basic demographic data (age, gender)
-% 3. Participant must have MEG data
-% 4. Participant must have an ok MRI (no tumors, no large lessions)
-% 5. Participant must not have a Global Depression Score = 15
-% 6. Healthy participants must not have have a MMSE report < 26
-% 7. Healthy participants must not have a negative neuropsychological assessment.
-
 % Create log file
-log_file = 'participants_inclusion_exclusion.log';
+if l1_flag
+    log_file = strcat('C:\Users\Cristina\megtusalen\L1\data\participants\participants_L1_inclusion_exclusion.log');
+else
+    log_file = strcat('C:\Users\Cristina\megtusalen\L1\data\participants\participants_inclusion_exclusion.log');
+end
 fid = fopen(log_file,'w');
 
 fprintf(fid,'\n\n%d participants in the initial sample.\n', n);
@@ -83,25 +94,9 @@ fprintf(fid,'%d participants with ok diagnostic data.\n', n_included);
 % 1. Participants with a ok defined group label and not duplicated
 mask_diag = ~ismissing(participants.diagnosis);
 fprintf(fid,'\t%d participants did not have a group label.\n', n_included - sum(mask_diag));
-included = mask_diag;
+included = included & mask_diag;
 n_included = sum(included);
 fprintf(fid,'%d participants with diagnostic data.\n', n_included);
-
-% NEW
-% For the purpose of this study we are not interested in family history,
-% only in that the participants are healthy.
-
-% % Exclude participants without a congruent group label. I.e., check that for FAM the group label is congruent with
-% % family_history
-% isFAM = strcmp(participants.project_id, 'FAM');
-% hasFHpos = categorical(participants.group) == 'FHpos';
-% hasfam_history = any(participants.family_history == [1, 3], 2) & isFAM;
-% mask_diagok = included & (hasFHpos == hasfam_history);
-% 
-% fprintf(fid,'\t%d participants did not have a congruent group label.\n', n_included - sum(mask_diagok));
-% included = mask_diagok;
-% n_included = sum(included);
-% fprintf(fid,'%d participants with ok diagnostic data.\n', n_included);
 
 % 2. Participants with demographic data
 mask_age = included & ~isnan(participants.age);
@@ -144,7 +139,7 @@ included = mask_gdsok;
 n_included = sum(included);
 fprintf(fid,'%d participants without depression simptoms.\n', n_included);
 
-% 5. Healthy participants must not have an (adjusted) MMSE report < 26
+% 6. Healthy participants must not have an (adjusted) MMSE report < 26
 isHC = participants.diagnosis == 'HC';
 mask_mmsebad = included & isHC & (participants.mmse_adj < 26);
 mask_mmseok = included & ~mask_mmsebad;
@@ -153,7 +148,7 @@ included = mask_mmseok;
 n_included = sum(included);
 fprintf(fid,'%d participants with mmse concording to their group.\n', n_included);
 
-% 6. Healthy participants must not have a negative neuropsychological assessment
+% 7. Healthy participants must not have a negative neuropsychological assessment
 mask_nothealthy = included & isHC & (participants.diagcog == 0);
 mask_ishealthy = included & ~mask_nothealthy;
 fprintf(fid,'\t%d participants belonging to the healthy group had a negative neuropsychological assessment.\n', sum(mask_nothealthy));
@@ -162,22 +157,18 @@ n_included = sum(included);
 fprintf(fid,'%d participants with concording neuropsychological assessment.\n', n_included);
 
 %%
-% Check if a participant has a calculated beamformer based on the dropbox
-% data
+% Check if a participant has a calculated beamformer
+participants.has_lcmv = false(n, 1);
+for s = unique(participants.session)'
+    lcmv_dir = fullfile(project_root, s{1}, 'data', 'sources', 'lcmv');
+    files    = dir(fullfile(lcmv_dir, '*.mat'));
+    ids      = cellfun(@(x) strtok(x, '_'), {files.name}, 'UniformOutput', false);
+    in_s     = strcmp(participants.session, s{1});
+    participants.has_lcmv(in_s) = ismember(participants.participant_id(in_s), ids);
+end
 
-% Beamformer files
-project_root  = 'C:\Users\Cristina\megtusalen';
-sources_path = fullfile(project_root,'L1','data','sources','lcmv');
-
-files_lcmv = dir (fullfile( sources_path, '*.mat'));
-files_lcmv = {files_lcmv.name};
-files_lcmv_id = cellfun(@(x) strtok(x, '_'), files_lcmv, 'UniformOutput', false);
-
-has_lcmv = ismember(participants.participant_id, files_lcmv_id);
-participants.has_lcmv = has_lcmv;
-
-% 7. Do not include participants that have not lcmv calculated
-mask_lcmv = included & has_lcmv;
+% 8. Do not include participants that have not lcmv calculated
+mask_lcmv = included & participants.has_lcmv;
 fprintf(fid,'\t%d participants do not have lcmv calculated.\n', n_included - sum(mask_lcmv));
 included = mask_lcmv;
 n_included = sum(included);
@@ -195,6 +186,9 @@ else
     filename = strcat('../../data/participants/participants_20260717.xlsx');
 end
 
-writetable(participants_included, filename);
+if overwrite
+    fprintf('Excel file saved to disk: %s', filename);
+    writetable(participants_included, filename,'WriteMode','replacefile');
+end
 
 
