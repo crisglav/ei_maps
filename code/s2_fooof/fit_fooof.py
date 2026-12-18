@@ -69,8 +69,8 @@ def main():
     for session in sessions:
 
         # Set power and fooof paths
-        pow_path = os.path.join(project_root, session, 'data', 'sources', 'power')
-        fooof_path = os.path.join(project_root, session, 'data', 'sources', f'fooof_py_{date}')
+        pow_path = os.path.join(project_root, session, config['path']['power'])
+        fooof_path = os.path.join(project_root, session, config['path']['fooof'])
 
         # Create fooof folder if it doesn't exist
         os.makedirs(fooof_path, exist_ok=True)
@@ -152,7 +152,7 @@ def main():
 
                 # Get aperiodic offset
                 apoff_temp = np.array([
-                    res.aperiodic_params[1] if res is not None else np.nan
+                    res.aperiodic_params[0] if res is not None else np.nan
                     for res in results
                     ])
 

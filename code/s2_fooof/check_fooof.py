@@ -6,15 +6,10 @@
 
 import os
 import json
-import logging
 import numpy as np
 import scipy.io as sio
-import nibabel as nib
-import time
-import pickle
 from fooof import FOOOFGroup
 import pandas as pd
-
 
 # -----------------------
 # Config
@@ -112,28 +107,6 @@ assert (
 discard_recordings = []
 
 for id, filepath in files.items():
-    # with open(os.path.join( fooof_path, file), 'rb') as f:
-    #     fooofdata = pickle.load(f)
-    # fg = fooofdata['fg']
-    #
-    # # Extract fitted parameters
-    # results = fg.get_results()
-    #
-    # # Get the aperiodic exponent
-    # apexp_temp = np.array([
-    #     res.aperiodic_params[-1] if res is not None else np.nan
-    #     for res in results
-    # ])
-    #
-    # # Embed cortical aperiodic exponents into flattened 3D grid
-    # apexp = np.full(cortical.shape, np.nan, dtype=float)
-    # apexp[cortical] = apexp_temp
-    #
-    # # Get R2
-    # r2 = np.array([
-    #     res.r_squared if res is not None else np.nan
-    #     for res in results
-    # ])
 
     fooofdata = sio.loadmat(filepath, squeeze_me=True, struct_as_record=False)
     subject = fooofdata['subject']
@@ -184,19 +157,6 @@ for id, filepath in files.items():
                     apexp_imp[idx_roi[np.isnan(apexp_roi)]] = mean_apexp
 
     fooofdata['apexp_imp'] = apexp_imp
-
-    # fooofdata = {
-    #     'subject': subject,
-    #     'task': task,
-    #     'channel': channel,
-    #     'apexp': apexp,
-    #     'apexp_imp': apexp_imp,
-    #     'r_squared': r2,
-    #     'aperiodic_params': np.vstack([
-    #         res.aperiodic_params if res is not None else np.full(2, np.nan)
-    #         for res in results
-    #     ]),
-    # }
 
     # Save to disk
     if id not in discard_recordings:

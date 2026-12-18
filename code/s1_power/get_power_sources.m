@@ -2,7 +2,7 @@
 % 
 % This script loads clean, segmented data (segments) and pre-comupted spatial filter (lcmv)
 % and estimates power spectrum at each source position based on a pre-computed 3D grid with 1 mm
-% resolution (template.mat). Power data are saved in sources/power/
+% resolution (template.mat). Power data are saved in project_root/sources/power/
 %
 % Ricardo Bruña, C3N
 % Cristina Gil Avila, minor editions 27/08/2026
@@ -30,7 +30,7 @@ for ses = 1: numel (sessions)
     % Sets the paths.
     config.path.meg     = fullfile( config.path.project_root, sessions{ses}, 'data', 'segments');
     config.path.beam    = fullfile( config.path.project_root, sessions{ses}, 'data', 'sources', 'lcmv');
-    config.path.pow     = fullfile( config.path.project_root, sessions{ses}, 'data', 'sources', 'power_270826');
+    config.path.pow     = fullfile( config.path.project_root, sessions{ses}, config.path.power );
     config.path.patt     = '*.mat';
 
     % Creates and output folder, if needed.
@@ -48,7 +48,7 @@ for ses = 1: numel (sessions)
 
         beamformer       = load ( fullfile ( config.path.beam,  basename ), 'subject', 'task', 'channel', 'whitener', 'lambda' );
 
-        if exist ( fullfile ( config.path.pow, sprintf ( '%s_%s_%s_w%s_r%s_%s.mat', beamformer.subject, beamformer.task, beamformer.channel, beamformer.whitener, beamformer.lambda ( 1: end - 1 ), config.taper ) ), 'file' ) && ~config.overwrite
+        if exist ( fullfile ( config.path.pow, sprintf ( '%s_%s_%s.mat', beamformer.subject, beamformer.task, beamformer.channel) ), 'file' ) && ~config.overwrite
             fprintf ( 1, 'Ignoring subject ''%s'', task ''%s'', channel group ''%s'' (already calculated).\n', beamformer.subject, beamformer.task, beamformer.channel );
             continue
         end
@@ -80,11 +80,6 @@ for ses = 1: numel (sessions)
         if ~ (sub_sens == sub_beam)
             error ( '   Subject mismatch between sens file %d and beam file %d.\n', sub_sens, sub_beam);
         end
-
-
-        % Gets the number of padding samples of the data.
-        padding          = round ( sensdata.trialinfo.trialpad (1) * sensdata.trialdata.fsample );
-
 
         % Keeps only the requested band.
         bandinfo         = beamformer.band;
@@ -137,8 +132,6 @@ for ses = 1: numel (sessions)
 
         % Gets the raw Fourier transform of the data.
         rawft            = freqdata.fourierspctrm;
-
-        % Gets the raw Fourier transform of the data.
         rawft            = reshape ( rawft, [], ntrial, nchan, nfreq );
         rawft            = permute ( rawft, [ 3 4 2 1 ] );
         rawft            = rawft ( chanorder, :, :, : );
