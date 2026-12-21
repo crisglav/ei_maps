@@ -41,7 +41,7 @@ n_proc = 12
 seed = 1234
 
 # Dataset
-dataset = 'FAM'
+dataset = 'UMEC'
 
 # -----------------------
 # Load participants metadata
