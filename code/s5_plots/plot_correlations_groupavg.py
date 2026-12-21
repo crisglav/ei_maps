@@ -42,7 +42,7 @@ figs_folder = os.path.join('..', '..', 'figs','correlations')
 os.makedirs(figs_folder, exist_ok=True)
 
 # Parameters for statistical tests
-parcellation_file = os.path.join('..', '..', 'data', 'templates', 'parcellation.nii')
+parcellation_file = os.path.join('..', '..', 'data', 'templates', 'parcellation_c_cortical.nii')
 n_perm = 1000
 n_proc = 12
 seed = 1234
@@ -69,7 +69,10 @@ participant_info = (participants.set_index('participant_id')[['session']].to_dic
 # Brain mask and parcellation for spatial nulls
 # -----------------------
 parcellation_img = nib.load(parcellation_file)
-brain_mask = parcellation_img.get_fdata() != 0
+par = nib.load(parcellation_file).get_fdata()
+brain_mask = par != 0
+print(np.array_equal(par[brain_mask], np.arange(1, brain_mask.sum() + 1)))                       # C order?
+print(np.array_equal(par.ravel(order='F')[par.ravel(order='F') > 0], np.arange(1, brain_mask.sum() + 1)))  # Fortran order?
 
 # -----------------------
 # Locate apexp files
@@ -214,7 +217,7 @@ for ax, (receptor_name, receptor_img) in zip(axes, resampled_receptors.items()):
     )
 
 # Save figure
-output_file = os.path.join(figs_folder, f'scatter_{dataset}_20261218_c.svg')
+output_file = os.path.join(figs_folder, f'scatter_{dataset}_20261218_c_cortical.svg')
 plt.savefig(output_file, dpi=300, transparent=True, bbox_inches='tight')
 plt.close()
 print(f'Saved figure: {output_file}')
