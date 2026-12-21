@@ -14,7 +14,7 @@ np.random.seed(42)
 # Config
 # -----------------------
 # Dataset
-dataset = 'FAM'
+dataset = 'UMEC'
 
 if dataset == 'NEMOS':
     groups = ['HC', 'MCI', 'AD']
@@ -40,7 +40,7 @@ os.makedirs(figs_folder, exist_ok=True)
 participants_path = config['path']['participants']
 
 # Correlations path
-results_file = os.path.join('..', '..', 'results', f'corr_apexp_receptors_{dataset}_20260831.csv')
+results_file = os.path.join('..', '..', 'results', f'corr_apexp_receptors_{dataset}_20261221_ccortical.csv')
 
 # Receptor colors
 receptor_colors = {
@@ -157,17 +157,9 @@ if plot_groups:
         axes[-1].set_xticks(positions)
         axes[-1].set_xticklabels(groups, fontname='Roboto', fontsize=10, color='black')
 
-        # Y axis
-        # ax.tick_params(axis='y', colors='gray')
-        # ax.yaxis.label.set_color('gray')
         for label in ax.get_yticklabels():
             label.set_fontname('Roboto')
             label.set_fontsize(10)
-
-        # Spines
-        # ax.spines["top"].set_visible(False)
-        # ax.spines["right"].set_visible(False)
-        # ax.spines['left'].set_color('gray')
 
         # Axis limits
         ax.set_ylim(-0.25, 0.45)
@@ -178,7 +170,7 @@ if plot_groups:
     fig.supylabel('Spatial correlation (R)', fontname='Roboto', fontsize=12)
 
     # Save figure
-    output_file = os.path.join(figs_folder, f'corr_apexp_receptors_{dataset}_20260831.svg')
+    output_file = os.path.join(figs_folder, f'corr_apexp_receptors_{dataset}_20261221_ccortical.svg')
     plt.savefig(output_file, dpi=300)
     plt.close()
     print(f'Saved figure: {output_file}')
@@ -283,7 +275,7 @@ else:
     plt.tight_layout(rect=[0.05, 0, 1, 1])
 
     # Save figure
-    output_file = os.path.join(figs_folder, f'corr_apexp_receptors_{dataset}_20260831.svg')
+    output_file = os.path.join(figs_folder, f'corr_apexp_receptors_{dataset}_20261221_ccortical.svg')
     plt.savefig(output_file, dpi=300)
     plt.close()
     print(f'Saved figure: {output_file}')

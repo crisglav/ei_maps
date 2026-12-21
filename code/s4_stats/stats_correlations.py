@@ -43,7 +43,7 @@ config = json.load(open(config_file))
 participants_path = config['path']['participants']
 
 # Correlations path
-results_file = os.path.join('..', '..', 'results', f'corr_apexp_receptors_{dataset}_20260831.csv')
+results_file = os.path.join('..', '..', 'results', f'corr_apexp_receptors_{dataset}_20261221_ccortical.csv')
 
 # Receptor colors
 receptor_colors = {

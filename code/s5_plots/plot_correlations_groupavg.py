@@ -217,7 +217,7 @@ for ax, (receptor_name, receptor_img) in zip(axes, resampled_receptors.items()):
     )
 
 # Save figure
-output_file = os.path.join(figs_folder, f'scatter_{dataset}_20261218_c_cortical.svg')
+output_file = os.path.join(figs_folder, f'scatter_{dataset}_20261218_ccortical.svg')
 plt.savefig(output_file, dpi=300, transparent=True, bbox_inches='tight')
 plt.close()
 print(f'Saved figure: {output_file}')
