@@ -85,7 +85,6 @@ for i, dataset in enumerate(datasets):
             left += n
 
 ax.set_yticks(np.arange(len(datasets)) * spacing)
-# ax.set_yticklabels(datasets, fontsize = 8, fontname = 'Roboto', color = '#9d9d9c')
 ax.set_yticklabels([])
 
 ax.spines['top'].set_visible(False)
