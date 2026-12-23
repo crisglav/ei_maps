@@ -36,7 +36,7 @@ if dataset == 'FAM':
     plot_groups = True
 
 # Variables
-variables = ['n','age','sex','mmse_adj','edu_years','APOE']
+variables = ['n','age','sex','mmse_extended','edu_years','APOE']
 
 # Config file
 config_file = os.path.join('..', 'config_megtusalen.json')
@@ -65,18 +65,22 @@ for group in groups:
     print(group)
 
     print(f"Sample size: {len(subset)}")
-    print(f"Sex: {np.sum(subset['sex'] == 'f')} f, {np.sum(subset['sex'] == 'm')} m")
-    print(f"Age: {np.mean(subset['age']):.1f} ± {np.std(subset['age']):.1f}")
-    print(f"MMSE adj: {np.mean(subset['mmse_adj']):.1f} ± {np.std(subset['mmse_adj']):.1f}")
-    print(f"Edu years: {np.mean(subset['edu_years']):.1f} ± {np.std(subset['edu_years']):.1f}")
-    carriers = subset['APOE'].astype(str).str.contains('4', na=False)
-    print(f"APOE: {carriers.sum()} carriers, {(~carriers).sum()} non-carriers")
-
+    print(f"Sex: {np.sum(subset['sex'] == 'f')} f, {np.sum(subset['sex'] == 'm')} m (n = {subset['sex'].notna().sum()})")
+    print(f"Age: {np.mean(subset['age']):.1f} ± {np.std(subset['age']):.1f} (n = {subset['age'].notna().sum()})")
+    print(f"MMSE extended: {np.mean(subset['mmse_extended']):.1f} ± {np.std(subset['mmse_extended']):.1f} (n = {subset['mmse_extended'].notna().sum()})")
+    print(f"Edu years: {np.mean(subset['edu_years']):.1f} ± {np.std(subset['edu_years']):.1f} (n = {subset['edu_years'].notna().sum()})")
+    apoe = subset['APOE']
+    known = apoe.notna()
+    carriers = known & apoe.astype(str).str.contains('4', na=False)
+    print(f"APOE: {carriers.sum()} carriers, {(known & ~carriers).sum()} non-carriers (n = {known.sum()})")
+    mask = participants['mmse_extended'].notna() & participants['edu_years'].isna()
+    print(f"mmse_extended but no edu_years: {mask.sum()} of {len(participants)}")
+    print(participants.loc[mask, 'diagnosis'].value_counts(dropna=False).to_string())
 
 # -----------------------
 # Test differences between groups
 # -----------------------
-for var in ['age','mmse_adj','edu_years']:
+for var in ['age','mmse_extended','edu_years']:
     print(var)
 
     if dataset == 'FAM':
@@ -115,26 +119,34 @@ for variable in ['sex', 'APOE']:
 
     for group in groups:
 
+        # Participants in this group with data for this variable
+        values = participants.loc[participants['diagnosis'] == group, variable].dropna()
+
         if variable == 'sex':
-            n = np.sum((participants['sex'] == 'f') &(participants['diagnosis'] == group))
+            n = (values == 'f').sum()
 
         elif variable == 'APOE':
-            n = np.sum(participants['APOE'].astype(str).str.contains('4', na=False) & (participants['diagnosis'] == group))
-
-        total = np.sum(participants['diagnosis'] == group)
+            n = values.astype(str).str.contains('4').sum()
 
         count.append(n)
-        nobs.append(total)
+        nobs.append(len(values))
 
     # Overall Chi-square test
-    chi2, pval, table = proportions_chisquare(count=count,nobs=nobs)
+    chi2, pval, table = proportions_chisquare(count=count, nobs=nobs)
+
+    label = 'f' if variable == 'sex' else 'carriers'
+    n_per_group = ', '.join(f'{g} = {t}' for g, t in zip(groups, nobs))
+    count_per_group = ', '.join(f'{g} = {c}/{t}' for g, c, t in zip(groups, count, nobs))
 
     print(f'\n{variable}')
+    print(f'N used = {sum(nobs)} ({n_per_group})')
+    print(f'{label}: {count_per_group}')
     print(f'Chi2 = {chi2:.1f}, p = {pval:.3e}')
 
     # Pairwise tests if significant
     if pval < 0.05:
 
+        pairwise_chi2 = []
         pairwise_pvals = []
         pairwise_names = []
 
@@ -147,12 +159,13 @@ for variable in ['sex', 'APOE']:
 
             chi2_pair, p_pair, _, _ = stats.chi2_contingency(table)
 
+            pairwise_chi2.append(chi2_pair)
             pairwise_pvals.append(p_pair)
-            pairwise_names.append(f'{groups[i]} vs {groups[j]}')
+            pairwise_names.append(f'{groups[i]} vs {groups[j]} (N = {nobs[i] + nobs[j]})')
 
         # FDR correction
-        _, pvals_fdr, _, _ = multipletests(pairwise_pvals,method='fdr_bh')
+        _, pvals_fdr, _, _ = multipletests(pairwise_pvals, method='fdr_bh')
 
         print('Pairwise tests:')
-        for name, p_raw, p_fdr in zip(pairwise_names, pairwise_pvals, pvals_fdr):
-            print(f'{name}: 'f'χ² = {chi2_pair:.1f}, 'f'p = {p_raw:.5f}, 'f'p-FDR = {p_fdr:.5f}')
+        for name, c, p_raw, p_fdr in zip(pairwise_names, pairwise_chi2, pairwise_pvals, pvals_fdr):
+            print(f'{name}: χ² = {c:.1f}, p = {p_raw:.5f}, p-FDR = {p_fdr:.5f}')
