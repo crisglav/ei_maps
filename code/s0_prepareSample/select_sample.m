@@ -23,7 +23,7 @@ clear; close all; clc;
 % characteristics of the first recording. If false, the second longitudinal
 % recording of participants from the NEMOS dataset is used and the
 % participants excel file is created.
-l1_flag = true;
+l1_flag = false;
 
 % Flag to overwrite the excel file
 overwrite = true;
@@ -43,7 +43,7 @@ n = height(megtusalen);
 
 % Create participants table based on selected megtusalen colums
 participants = megtusalen(:,{'project_id', 'participant_id', 'age',	'sex', 'group', 'diagnosis', ...
-    'converter', 'conversion_time', 'evolution_time', 'family_history', 'edu_years', 'GDS_15', ...
+    'converter', 'conversion_time', 'evolution_time', 'family_history', 'edu_years', 'GDS_15', 'mmse_extended',...
     'mmse_adj', 'LM_immediate_units', 'LM_delayed_units', 'APOE', 'diagcog','has_meg','has_mri','mriok', 'recording_id_orig'});
 
 % Replace ses1 of MCI participants that converted to AD and have a second
@@ -183,7 +183,7 @@ if ~exist(output_dir, 'dir')
     mkdir(output_dir);
 end
 
-participants_included = participants(included,{'participant_id','session','age','sex','diagnosis','group','converter','conversion_time','family_history','edu_years','APOE','mmse_adj', 'LM_immediate_units', 'LM_delayed_units'});
+participants_included = participants(included,{'participant_id','session','age','sex','diagnosis','group','converter','conversion_time','family_history','edu_years','APOE','mmse_adj','mmse_extended', 'LM_immediate_units', 'LM_delayed_units'});
 
 if l1_flag
     filename = fullfile(output_dir, 'participants_L1_20260717.xlsx');
