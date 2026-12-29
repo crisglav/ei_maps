@@ -101,7 +101,7 @@ for receptor_name, receptor_file in receptor_files.items():
 # -----------------------
 # Perform weighted average and plot
 # -----------------------
-# Hard-coded colorbar limits so that both hemisphere have the same colorbarlimts/
+# Hard-coded colorbar limits so that both hemispheres have the same colorbar limits
 # Plot once without these limits and take the max and the min of both hemispheres.
 # It can't be done directly from the data because of surface interpolation in matplotlib
 # takes the surface color of the average of all vertex surrounding that face

@@ -26,22 +26,22 @@ project_root = config['path']['project_root']
 fooof_path = config['path']['fooof']
 
 # Source grid, brain mask - ones at inside brain locations (2459)
-parcellation_file = os.path.join('..', '..', 'data', 'templates', 'parcellation.nii')
+parcellation_file = os.path.join('..', '..', 'data', 'templates', 'parcellation_c.nii')
 parcellation_img = nib.load(parcellation_file)
 brain_mask = parcellation_img.get_fdata() != 0
 
 # Figures folder
-figs_folder = os.path.join('..', '..', 'figs','brainmaps','apexp','individual')
+figs_folder = os.path.join('..', '..', 'figs', 'brainmaps', 'apexp', 'individual')
 os.makedirs(figs_folder, exist_ok=True)
 
 # Participants file
 participants_path = config['path']['participants']
 
 # Dataset
-dataset = ('FAM')
+dataset = 'FAM'
 
 # Plot groups separately
-plot_groups = True
+plot_groups = False
 
 # -----------------------
 # Load participants metadata
@@ -120,7 +120,7 @@ for pid, files in list(group_files.items())[:5]:
         density='10k',
         surf='inflated',
         mask_medial=True,
-        # colorbar=True,
+        colorbar=True
         # vmin=0,
         # vmax=1.1,
     )

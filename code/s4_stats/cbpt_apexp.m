@@ -4,7 +4,7 @@ close all
 date = datetime('now','Format','yyyyMMdd');
 
 % Dataset
-dataset = 'NEMOS';
+dataset = 'UMEC';
 
 % Adds the functions and templates to the path.
 addpath ('functions');
@@ -206,50 +206,6 @@ pstats = cat ( 1, pstats {:} );
 % Add to the output
 statdata.pairs       = pairs;
 statdata.pstats      = pstats;
-
-% %% Post-hoc tests (old)
-% if strcmp(config.test, 'anova') | strcmp(config.test, 'ancova')
-%     % Lists the possible pairs.
-%     pairs      = nchoosek ( config.group, 2 );
-% 
-%     % Initializes the statistics results cell.
-%     pstats     = cell ( size ( pairs, 1 ), 1 );
-% 
-%     % Goes through each pair wise comparison.
-%     for pindex = 1: size ( pairs, 1 )
-% 
-%         % Generates the design matrix.
-%         design           = nan ( 1, numel ( data ) );
-% 
-%         % Fills the design matrix.
-%         for gindex = 1: numel ( pairs ( pindex, : ) )
-%             hits             = ismember ( participants.group_merged, pairs ( pindex, gindex ) );
-%             design ( hits )  = gindex;
-%         end
-% 
-%         % Lists only the valid data.
-%         valid            = all ( isfinite ( design ), 1 );
-% 
-%         % Calculates the statistics.
-%         cfg.statistic        = 'ft_statfun_indepsamplesT';
-%         cfg.tail             = 0;
-%         cfg.method           = 'analytic';
-%         cfg.correctm         = 'no';
-%         cfg.design           = design ( :, valid );
-%         cfg.ivar             = 1;
-% 
-%         pstats { pindex }    = ft_sourcestatistics ( cfg, data ( valid ).sources );
-%     end
-% 
-%     % Concatenates the statistics for all the pairs.
-%     pstats = cat ( 1, pstats {:} );
-% 
-%     % Add to the output
-%     statdata.pairs       = pairs;
-%     statdata.pstats      = pstats;
-%     statdata.config      = cfg;
-% 
-% end
 
 % Saves the results of the statistics analysis.
 group_str = strjoin(config.group, '-');

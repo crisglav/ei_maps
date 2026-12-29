@@ -55,10 +55,6 @@ participants = participants[participants['participant_id'].astype(str).str.start
 
 # Print on screen all variables
 for group in groups:
-    # if dataset == 'FAM':
-    #     subset = participants.copy()
-    # else:
-    #
     subset = participants[participants['diagnosis'] == group]
 
     print(dataset)

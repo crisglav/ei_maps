@@ -21,7 +21,9 @@ np.random.seed(42)
 # Config
 # -----------------------
 # Dataset
-dataset = 'UMEC'
+dataset = 'FAM'
+
+date = '20261229'
 
 if dataset == 'NEMOS':
     groups = ['HC', 'MCI', 'AD']
@@ -43,7 +45,7 @@ config = json.load(open(config_file))
 participants_path = config['path']['participants']
 
 # Correlations path
-results_file = os.path.join('..', '..', 'results', f'corr_apexp_receptors_{dataset}_20261221_ccortical.csv')
+results_file = os.path.join('..', '..', 'results', 'correlations', f'corr_apexp_receptors_{dataset}_subjects_{date}.csv')
 
 # Receptor colors
 receptor_colors = {
