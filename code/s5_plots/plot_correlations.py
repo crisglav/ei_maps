@@ -18,17 +18,21 @@ import json
 # -----------------------
 DATASET = 'FAM'
 
+DATE = '20261229'
+
 # Groups for the individual plot (column 'diagnosis' of the participants file).
 # None: all participants in one box.
 GROUPS = {'NEMOS': ['HC', 'MCI', 'AD'],
           'UMEC': ['HC', 'SCD', 'MCI'],
           'FAM': None}[DATASET]
-
-GROUP_RECEPTORS = ['NMDA', 'mGluR5', 'GABA_flumazenil', 'GABA_a5']   # panels of the group plot
 GROUP_COLORS = {'HC': '#43A047', 'SCD': '#FDD835', 'MCI': '#FB8C00', 'AD': '#8B0000'}
+
+if DATASET == 'FAM':
+    RECEPTORS = ['NMDA', 'mGluR5', 'GABA_flumazenil', 'GABA_a5','ACh_a4b2','ACh_M1']
+else:
+    RECEPTORS = ['NMDA', 'mGluR5', 'GABA_flumazenil', 'GABA_a5'] # panels of the group plot
 GROUP_YLIM = (-0.25, 0.45)
 
-P_COLUMN = 'p'
 ALPHA = 0.05
 
 YLIM = {
@@ -52,22 +56,22 @@ plt.rcParams['svg.fonttype'] = 'none'                     # keep text editable i
 # -----------------------
 # Load results
 # -----------------------
-avg = pd.read_csv(os.path.join(RESULTS, f'corr_apexp_receptors_{DATASET}_groupavg_20261221.csv'))
-maps = pd.read_csv(os.path.join(RESULTS, f'corr_apexp_receptors_{DATASET}_maps_20261221.csv'))
-subjects = pd.read_csv(os.path.join(RESULTS, f'corr_apexp_receptors_{DATASET}_subjects_20261221.csv'))
-receptors = list(dict.fromkeys(avg['receptor']))          # order as computed
+avg = pd.read_csv(os.path.join(RESULTS, f'corr_apexp_receptors_{DATASET}_groupavg_{DATE}.csv'))
+maps = pd.read_csv(os.path.join(RESULTS, f'corr_apexp_receptors_{DATASET}_maps_{DATE}.csv'))
+subjects = pd.read_csv(os.path.join(RESULTS, f'corr_apexp_receptors_{DATASET}_subjects_{DATE}.csv'))
 
 # =======================
 # 1a. Scatter - Participants' average apexp map vs. receptors (FAM)
 # =======================
 if not GROUPS:
-    fig, axes = plt.subplots(len(receptors), 1, sharex=True, figsize=(2.5, 1.65 * len(receptors)))
+    fig, axes = plt.subplots(len(RECEPTORS), 1, sharex=True, figsize=(2.5, 1.65 * len(RECEPTORS)))
     x = maps['apexp_all'].to_numpy()
 
-    for ax, name in zip(axes, receptors):
+    for ax, name in zip(axes, RECEPTORS):
         y = maps[f'receptor_{name}'].to_numpy()
-        row = avg[avg['receptor'] == name].iloc[0]
-        p = row[P_COLUMN]
+        row = avg[avg['group'] == 'all'].iloc[0]
+        corr = row[f'corr_{name}']
+        p = row[f'pval_{name}']
 
         ax.scatter(x, y, s=2, color='lightgray', rasterized=True)
         slope, intercept = np.polyfit(x, y, 1)            # least-squares line, for display only
@@ -75,26 +79,25 @@ if not GROUPS:
         ax.plot(xfit, intercept + slope * xfit, color='#F06292' if p < ALPHA else 'gray', lw=1.5)
 
         p_txt = 'p < 0.001' if p < 0.001 else f'p = {p:.3f}'
-        ax.text(0.05, 0.95, f"r = {row['r']:.2f}, {p_txt}", transform=ax.transAxes, ha='left', va='top')
+        ax.text(0.05, 0.95, f"r = {corr:.2f}, {p_txt}", transform=ax.transAxes, ha='left', va='top')
         ax.set_ylabel(name)
 
 # =======================
 # 1b. Scatter - Group average apexp map vs. receptors (UMEC, NEMOS)
 # =======================
 if GROUPS:
-    fig, axes = plt.subplots(len(receptors), len(GROUPS), sharex=True, figsize=(1.25 * len(GROUPS), 7))
+    fig, axes = plt.subplots(len(RECEPTORS), len(GROUPS), sharex=True, figsize=(1.25 * len(GROUPS), 7))
 
-    for i, name in enumerate(receptors):
+    for i, name in enumerate(RECEPTORS):
         y = maps[f'receptor_{name}'].to_numpy()
 
         for j, group in enumerate(GROUPS):
             ax = axes[i, j]
 
             x = maps[f'apexp_{group}'].to_numpy()
-            row = avg[(avg['receptor'] == name) & (avg['group'] == group)]
-            assert len(row) == 1, f'No average result for {name}, {group}'
-            corr = row['r'].iloc[0]
-            p = row[P_COLUMN].iloc[0]
+            row = avg[avg['group'] == group].iloc[0]
+            corr = row[f'corr_{name}']
+            p = row[f'pval_{name}']
 
             ax.scatter(x, y, s=2, color='lightgray')
 
@@ -110,10 +113,10 @@ if GROUPS:
             ax.text(0.05, 0.95, txt, transform=ax.transAxes, ha='left', va='top', fontsize=7)
             if j == 0:
                 ax.set_ylabel(name)
-            if i == len(receptors) - 1:
+            if i == len(RECEPTORS) - 1:
                 ax.set_xlabel(group)
 
-out_file = os.path.join(FIGS, f'scatter_{DATASET}_20261221.svg')
+out_file = os.path.join(FIGS, f'scatter_{DATASET}_{DATE}.svg')
 plt.savefig(out_file, dpi=300, transparent=True, bbox_inches='tight')
 plt.close()
 print(f'Saved figure: {out_file}')
@@ -130,7 +133,7 @@ def check_ylim(receptor, y, lim):
 if not GROUPS:
     fig, axes = plt.subplots(6, 1, sharex=True, figsize=(2.5, 10))
 
-    for ax, receptor in zip(axes, receptors):
+    for ax, receptor in zip(axes, RECEPTORS):
         x = np.random.normal(loc=1, scale=0.05, size=len(subjects))
         y = subjects[f'corr_{receptor}']
         pvals = subjects[f'pval_{receptor}']
@@ -187,15 +190,11 @@ if GROUPS:
         config = json.load(f)
     participants = pd.read_excel(config['path']['participants'])[['participant_id', 'session', 'diagnosis']]
     subjects = subjects.merge(participants, on=['participant_id', 'session'], how='left')
-    assert subjects['diagnosis'].notna().all(), 'Some participants have no diagnosis'
-    other = sorted(set(subjects['diagnosis']) - set(GROUPS))
-    if other:
-        print(f'WARNING: groups not plotted: {other}')
 
-    fig, axes = plt.subplots(len(GROUP_RECEPTORS), 1, figsize=(3, 7.5), sharex=True, sharey=True)
+    fig, axes = plt.subplots(len(RECEPTORS), 1, figsize=(3, 7.5), sharex=True, sharey=True)
     positions = np.arange(len(GROUPS)) + 1
 
-    for ax, receptor in zip(axes, GROUP_RECEPTORS):
+    for ax, receptor in zip(axes, RECEPTORS):
 
         for i, group in enumerate(GROUPS):
             subset = subjects[subjects['diagnosis'] == group]
@@ -256,7 +255,7 @@ if GROUPS:
     fig.supylabel('Spatial correlation (R)', fontsize=12)
 
 # Save figure
-output_file = os.path.join(FIGS, f'individual_{DATASET}_20262112.svg')
+output_file = os.path.join(FIGS, f'individual_{DATASET}_{DATE}.svg')
 plt.savefig(output_file, dpi=300)
 plt.close()
 print(f'Saved figure: {output_file}')

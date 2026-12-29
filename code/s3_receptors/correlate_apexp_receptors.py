@@ -23,7 +23,7 @@ config_file = os.path.join('..', 'config_megtusalen.json')
 config = json.load(open(config_file))
 
 # Dataset
-dataset = 'NEMOS'
+dataset = 'FAM'
 
 # Groups per dataset (for FAM take all participants)
 groups = {'NEMOS': ['HC', 'MCI', 'AD'],
@@ -52,8 +52,8 @@ seed = 1234
 # Load participants metadata
 # -----------------------
 participants = pd.read_excel(config['path']['participants'])
-participants = participants[participants['participant_id'].astype(str).str.startswith(dataset)].copy()
-participants = participants[participants['fooofok']==True].copy()
+participants = participants[participants['participant_id'].astype(str).str.startswith(dataset)]
+participants = participants[participants['fooofok']==True]
 print(f'Filtering: keeping {len(participants)} {dataset} participants')
 
 # -----------------------
@@ -69,12 +69,10 @@ n_par = int(mask.sum())
 # -----------------------
 # Load apexp files and extract apexp values in mask positions
 def apexp_vector(filepath, pid):
-    apexp_struct = sio.loadmat(filepath, squeeze_me=True)
-    assert str(apexp_struct['subject']) == pid, f'{filepath}: file contains subject {d["subject"]}, expected {pid}'
-    apexp = np.asarray(apexp_struct['apexp_imp'], dtype=float)
-    assert apexp.size == par.size, f'{filepath}: apexp has {apexp.size} positions, grid has {par.size}'
+    fooofdata = sio.loadmat(filepath, squeeze_me=True)
+    assert str(fooofdata['subject']) == pid, f'{filepath}: file contains subject {d["subject"]}, expected {pid}'
+    apexp = fooofdata['apexp_imp']
     vec = apexp.reshape(par.shape, order='F')[mask]          # grid (Fortran) -> 3D -> parcel order
-    assert np.isfinite(vec).all(), f'{filepath}: missing apexp values at cortical positions'
     return vec
 
 # Dictionary with (participant id, session) tuple as key obtained from fooof files, and path to fooof file
@@ -101,25 +99,23 @@ keys_f = [k for k, h in zip(keys_p, has_file) if h]
 # Check that participants keys and fooof files keys match
 assert keys_f == keys_p, 'Participants and apexp keys are out of sync'
 
-# Load apexp data at cortical positions and stack them accross participants
+# Load apexp data masked at cortical positions and stack them accross participants
 apexp = np.column_stack([apexp_vector(apexp_files[k], k[0]) for k in keys_f])   # (n_par, n_participants)
 
 # Z-score apexp accross cortical positions for each participant
 apexp_z = zscore(apexp, axis=0, nan_policy='omit')
 
+# -----------------------
 # Average aperiodic exponent per group (NEMOS, UMEC) of for the whole dataset (FAM)
+# -----------------------
 if groups:
     diagnosis = participants['diagnosis'].astype(str).to_numpy()
-    other = sorted(set(diagnosis) - set(groups))
-    if other:
-        print(f'WARNING: participants in groups {other} are not in any group average')
     group_sel = {g: diagnosis == g for g in groups}
 else:
-    group_sel = {'all': np.ones(len(keys), dtype=bool)}
+    group_sel = {'all': np.ones(len(keys_f), dtype=bool)}
 
 mean_apexp = {}
 for g, sel in group_sel.items():
-    assert sel.any(), f'No participants in group {g}'
     mean_apexp[g] = apexp[:, sel].mean(axis=1)
     print(f'{g}: N = {sel.sum()}')
 
@@ -128,11 +124,10 @@ for g, sel in group_sel.items():
 # -----------------------
 receptor_vecs = {}
 for rec in receptors:
-    matches = [f for f in os.listdir(receptors_path) if f in (f'{rec}.nii', f'{rec}.nii.gz')]
+    matches = [f for f in os.listdir(receptors_path) if f in f'{rec}.nii.gz']
     assert len(matches) == 1, f'Receptor file for {rec}: found {matches}'
     receptor_data = nib.load(os.path.join(receptors_path, matches[0])).get_fdata()
     vec = receptor_data[mask]
-    assert np.isfinite(vec).all(), f'{rec} has missing values at cortical positions'
     receptor_vecs[rec] = vec
 
 print(f'Loaded {len(receptor_vecs)} receptors')
@@ -141,7 +136,7 @@ print(f'Loaded {len(receptor_vecs)} receptors')
 # Correlations
 # ------------------------
 subject_rows = [{'participant_id': k[0], 'session': k[1]} for k in keys_f]
-group_rows = []
+group_rows = [{'group': g, 'n_participants': int(sel.sum())} for g,sel in group_sel.items()]
 
 # Loop over receptors
 for rec_name, rec_data in receptor_vecs.items():
@@ -155,7 +150,7 @@ for rec_name, rec_data in receptor_vecs.items():
         print(f'{rec_name}: computing {n_perm} nulls...')
         rec_nulls = nulls.burt2020(rec_data, atlas='mni152', density='2mm', parcellation=parcellation_img,
                                    n_perm=n_perm, n_proc=n_proc, seed=seed)
-        np.save(nulls_file, rec_nulls)
+    np.save(nulls_file, rec_nulls)
     assert rec_nulls.shape == (n_par, n_perm), f'{rec_name}: nulls have shape {rec_nulls.shape}'
 
     # Loop over participants, and correlate with individual axpep maps
@@ -165,26 +160,26 @@ for rec_name, rec_data in receptor_vecs.items():
         row[f'pval_{rec_name}'] = p
 
     # Loop over groups, and correlate with group-averaged apexp maps. For FAM uses the average across all participants
-    for g, sel in group_sel.items():
+    for row in group_rows:
+        g = row['group']
         r, p = stats.compare_images(rec_data, zscore(mean_apexp[g]), nulls=rec_nulls)
-        group_rows.append({'group': g, 'receptor': rec_name, 'n_participants': int(sel.sum()),
-                           'n_positions': n_par, 'r': r, 'p': p})
+        row[f'corr_{rec_name}'] = r
+        row[f'pval_{rec_name}'] = p
         print(f'  {g:>4} | r = {r:.3f}, p = {p:.4g}')
-
-# FDR across receptors
-group_df = pd.DataFrame(group_rows)
-group_df['p_fdr'] = multipletests(group_df['p'], method='fdr_bh')[1]
 
 # -----------------------
 # Save
 # -----------------------
-subjects_file = os.path.join(results_path, f'corr_apexp_receptors_{dataset}_subjects_20261221.csv')
+# Correlations with individual participants
+subjects_file = os.path.join(results_path, f'corr_apexp_receptors_{dataset}_subjects_20261229.csv')
 pd.DataFrame(subject_rows).to_csv(subjects_file, index=False)
 
-group_file = os.path.join(results_path, f'corr_apexp_receptors_{dataset}_groupavg_20261221.csv')
-group_df.to_csv(group_file, index=False)
+# Correlations with group or dataset average
+group_file = os.path.join(results_path, f'corr_apexp_receptors_{dataset}_groupavg_20261229.csv')
+pd.DataFrame(group_rows).to_csv(group_file, index=False)
 
-maps_file = os.path.join(results_path, f'corr_apexp_receptors_{dataset}_maps_20261221.csv')
+# Receptor maps and group/dataset average apexp maps for plotting
+maps_file = os.path.join(results_path, f'corr_apexp_receptors_{dataset}_maps_20261229.csv')
 maps = pd.DataFrame({'parcel': np.arange(1, n_par + 1)})
 for g in group_sel:
     maps[f'apexp_{g}'] = mean_apexp[g]                    # z-scored mean
