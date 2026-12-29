@@ -56,10 +56,10 @@ dataset = 'FAM'
 participants = pd.read_excel(participants_path)
 
 # Select participants for this dataset
-participants = participants[participants['participant_id'].astype(str).str.startswith(dataset)].copy()
+participants = participants[participants['participant_id'].astype(str).str.startswith(dataset)]
 
 # Discard participants with poor model fit
-participants = participants[participants['fooofok']==True].copy()
+participants = participants[participants['fooofok']==True]
 print(f'Filtering: keeping {len(participants)} {dataset} participants')
 
 # Create dictionary
@@ -98,10 +98,9 @@ for pid, info in participant_info.items():
 # -----------------------
 resampled_receptors = {}
 for fname in os.listdir(receptors_path):
-    if fname.endswith('.nii') or fname.endswith('.nii.gz'):
-        name = fname.replace('.nii.gz', '').replace('.nii', '')
-        path = os.path.join(receptors_path, fname)
-        resampled_receptors[name] = nib.load(path)
+    name = fname.replace('.nii.gz', '')
+    path = os.path.join(receptors_path, fname)
+    resampled_receptors[name] = nib.load(path)
 
 print(f'Loaded {len(resampled_receptors)} receptors')
 
