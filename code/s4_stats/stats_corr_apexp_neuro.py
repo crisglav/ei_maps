@@ -25,7 +25,7 @@ project_root = config['path']['project_root']
 fooof_path = config['path']['fooof']
 
 # Figures folder
-figs_folder = os.path.join('..', '..', 'figs','neuropsycho')
+figs_folder = os.path.join('..', '..', 'figs', 'neuropsycho')
 os.makedirs(figs_folder, exist_ok=True)
 
 # Dataset
@@ -91,7 +91,7 @@ for pid, info in participant_info.items():
 # -----------------------
 # Load matlab stats
 # -----------------------
-stats_folder = os.path.join('..', '..', 'results','stats','ancova')
+stats_folder = os.path.join('..', '..', 'results', 'stats', 'ancova')
 stats_file = [f for f in os.listdir(stats_folder) if f.startswith(statsfile)]
 stats_file = os.path.join(stats_folder, stats_file[0])
 statdata = sio.loadmat(stats_file, squeeze_me=True, struct_as_record=False)

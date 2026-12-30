@@ -58,10 +58,6 @@ participants.diagnosis = categorical (participants.diagnosis);
 mask = startsWith(participants.participant_id, dataset);
 participants = participants(mask, :);
 
-% Select participans with MCI with information about conversion to AD
-% mask = ismember(participants.converter,[0,1]);
-% participants = participants(mask, :);
-
 % Recode values
 participants.group_merged = participants.diagnosis;
 participants.group_merged(participants.converter == 0) = "MCIstable";
@@ -272,6 +268,6 @@ end
 % Saves the results of the statistics analysis.
 group_str = strjoin(config.group, '-');
 
-filename = strcat('stats_conv', config.test, '_', dataset, '_', group_str, '_', string(date), '.mat');
+filename = strcat('stats_', config.test, '_', dataset, '_', group_str, '_', string(date), '.mat');
 
 save ( fullfile(config.path.stats, filename), '-struct', 'statdata' )

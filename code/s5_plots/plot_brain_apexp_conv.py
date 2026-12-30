@@ -31,7 +31,7 @@ parcellation_img = nib.load(parcellation_file)
 brain_mask = parcellation_img.get_fdata() != 0
 
 # Figures folder
-figs_folder = os.path.join('..', '..', 'figs','brainmaps','apexp')
+figs_folder = os.path.join('..', '..', 'figs', 'brainmaps', 'apexp')
 os.makedirs(figs_folder, exist_ok=True)
 
 # Participants file

@@ -4,7 +4,7 @@ close all
 date = datetime('now','Format','yyyyMMdd');
 
 % Dataset
-dataset = 'UMEC';
+dataset = 'FAM';
 
 % Adds the functions and templates to the path.
 addpath ('functions');
@@ -16,25 +16,37 @@ config = jsondecode(txt);
 % Set groups accordingly
 if strcmp(dataset,'FAM')
     config.group = {'FHneg', 'FHpos'};
+    config.test = 'ttest';
 end
 
 if strcmp(dataset,'UMEC')
     config.group = {'SCDneg', 'SCDpos','MCI'};
+    config.test = 'ancova';
 end
 
 if strcmp(dataset,'NEMOS')
     config.group = {'MCIneg', 'MCI','AD'};
+    config.test = 'ancova';
 end
 
-% Sets the options for the statsitics.
-config.test            = 'ancova';
-config.statistic       = 'myft_statfun_anova';
-config.tail            = 1;
-config.clustertail     = 1;
-config.correcttail     = 'no';
+switch config.test
+    case 'ancova'
+        % Sets the options for the statsitics.
+        config.statistic       = 'myft_statfun_anova';
+        config.tail            = 1;
+        config.clustertail     = 1;
+        config.correcttail     = 'no';
+        config.regress_age     = 'no';
+    case 'ttest'
+        config.statistic       = 'ft_statfun_indepsamplesT';
+        config.tail            = 0;
+        config.clustertail     = 0;
+        config.correcttail     = 'alpha';
+        config.regress_age     = 'joint_all';
+end
 
 % Creates and output folder, if needed.
-config.path.stats        = fullfile( '..','..','results', 'stats','ancova');
+config.path.stats        = fullfile( '..','..','results', 'stats', config.test);
 if ~exist ( config.path.stats, 'dir' ), mkdir ( config.path.stats ); end
 
 % Loads the source grid with AAL atlas.
@@ -76,7 +88,6 @@ for pid=1:height(participants)
 end
 
 %% Load aperiodic exponent data
-
 apexp_all = nan(height(participants), numel(cortical_mask));
 
 for pid=1:height(participants)
@@ -101,6 +112,36 @@ end
 % Lists only the valid data.
 valid            = all ( isfinite ( design ), 1 );
 
+%% Fit a linear regression at each source to remove the influence of age in case of two-groups comparisons
+age = participants.age;
+apexp_res = nan(size(apexp_all));
+source_idx = find(cortical_mask);
+switch config.regress_age
+
+    case 'joint_all'
+        % Regress out age for the whole sample
+        for iSource = 1:numel(source_idx)
+            col = source_idx(iSource);
+            model_apexp = fitlm(age, apexp_all(:, col));
+            apexp_res(:, col) = model_apexp.Residuals.Raw;
+        end
+
+    case 'separate'
+        % Regress out age separately for each group
+        for iSource = 1:numel(source_idx)
+            col = source_idx(iSource);
+            for gindex = 1: numel ( config.group )
+                hits             = ismember ( participants.group_merged, config.group{gindex} );
+                model_apexp = fitlm(age(hits),apexp_all(hits,col));
+                apexp_res(hits,col) = model_apexp.Residuals.Raw;
+            end
+        end
+
+    case 'no'
+        % Do not perform any regression
+        apexp_res = apexp_all;
+end
+
 %% Create data structure for cbpt
 data             = cell ( height ( participants ), 1 );
 data_struct = struct();
@@ -114,7 +155,7 @@ for pid = 1: height ( participants )
     sources.inside   = ismember ( template.grid.area, config.roi );
     sources.dimord   = 'pos';
     sources.unit     = template.grid.unit;
-    sources.apexp_imp = apexp_all(pid,:);
+    sources.apexp_imp = apexp_res(pid,:);
     data_struct.sources  = sources;
 
     % Stores the data.

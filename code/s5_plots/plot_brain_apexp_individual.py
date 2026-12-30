@@ -40,9 +40,6 @@ participants_path = config['path']['participants']
 # Dataset
 dataset = 'FAM'
 
-# Plot groups separately
-plot_groups = False
-
 # -----------------------
 # Load participants metadata
 # -----------------------

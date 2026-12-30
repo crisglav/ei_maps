@@ -1,4 +1,4 @@
-# This script correlates average apexp at significant cluster with mmse values
+# This script plots boxplot for the average apexp at significant cluster
 #
 # Cristina Gil Avila
 
@@ -7,15 +7,9 @@ import json
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-import statsmodels.api as sm
 import scipy.io as sio
-import statsmodels.api as sm
-from scipy import stats
 import seaborn as sns
-import statsmodels.formula.api as smf
-from statsmodels.stats.multitest import multipletests
-from scipy.stats import t
-from statsmodels.stats.multicomp import pairwise_tukeyhsd
+from datetime import date
 
 # -----------------------
 # Config
@@ -35,7 +29,7 @@ os.makedirs(figs_folder, exist_ok=True)
 participants_path = config['path']['participants']
 
 # Dataset
-dataset = 'UMEC'
+dataset = 'NEMOS'
 
 # Define colors
 group_colors = {
@@ -123,32 +117,11 @@ cluster_avg = pd.DataFrame(cluster_avg.items(), columns=['participant_id', 'clus
 results = participants.merge(cluster_avg,on='participant_id',how='left')
 
 # -----------------
-# ANCOVA
-# ------------------
-# ANCOVA
-ancova_data = results[['cluster_avg', 'diagnosis', 'age']].dropna()
-model = smf.ols('cluster_avg ~ C(diagnosis) + age',data=ancova_data).fit()
-ancova = sm.stats.anova_lm(model, typ=2)
-print(ancova)
-
-# Post-hoc
-fstat = ancova.loc['C(diagnosis)', 'F']
-pval = ancova.loc['C(diagnosis)', 'PR(>F)']
-print(f'F = {fstat:.2f}, p = {pval:.7f}')
-
-if pval < 0.05:
-    print("ANOVA significant")
-    tukey = pairwise_tukeyhsd(
-        endog=ancova_data['cluster_avg'],
-        groups=ancova_data['diagnosis'],
-        alpha=0.05
-    )
-    print(tukey)
-
-
-# -----------------
 # Plot cluster_avg individual values
 # ------------------
+plt.rcParams.update({'font.family': 'Roboto', 'font.size': 10})
+rng = np.random.default_rng(42)
+
 fig, ax = plt.subplots(figsize=(3, 2))
 
 spacing = 1
@@ -161,9 +134,10 @@ for i, group in enumerate(groups):
 
     # Data for this diagnosis
     y = results.loc[results['diagnosis'] == group,'cluster_avg'].values
+    print(f'{group}: n = {len(y)}')
 
     # Jittered x positions
-    x = np.random.normal(loc=xpos, scale=0.05, size=len(y))
+    x = rng.normal(xpos, scale=0.05, size=len(y))
 
     # Boxplot
     ax.boxplot(
@@ -187,7 +161,7 @@ for i, group in enumerate(groups):
 
 ax.set_xticks(positions)
 ax.set_xticklabels(groups)
-ax.set_ylabel('Aperiodic exponent', fontname='Roboto', fontsize=10, color='#9d9d9c')
+ax.set_ylabel('Aperiodic exponent', color='#9d9d9c')
 
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -197,11 +171,9 @@ ax.tick_params(axis='both', colors='#9d9d9c')
 
 ax.xaxis.label.set_fontsize(10)
 ax.yaxis.label.set_fontsize(10)
-plt.rcParams['font.family'] = 'Roboto'
-plt.rcParams['font.size'] = 10
 
 # Save figure
-output_file = os.path.join(figs_folder, f'cluster_avg_{dataset}_20260918.svg')
+output_file = os.path.join(figs_folder, f'cluster_avg_{dataset}_{date.today():%Y%m%d}.svg')
 plt.savefig(output_file, dpi=300, transparent=True, bbox_inches='tight')
 plt.close()
 print(f'Saved figure: {output_file}')

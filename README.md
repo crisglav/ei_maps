@@ -1,8 +1,8 @@
-# Aperiodic exponent in health and AD
+# Aperiodic exponent as an E/I proxy in health and AD
 
 Code to reproduce the analyses and figures of the paper:
 
-> **Aperiodic neural activity co-localizes with excitatory and inhibitory receptors and changes non-linearly in Alzheimer's disease**
+> **Aperiodic neural activity co-localizes with excitatory and inhibitory receptors and changes non-linearly accross the Alzheimer's disease continuum**
 > Cristina Gil Ávila, Ricardo Bruña Fernández, María Eugenia López, Fernando Maestú [DOI]
 
  The pipeline computes source-level power spectra from MEG data, estimates aperiodic exponents, correlates them with receptor maps and runs group statistics.
@@ -81,10 +81,10 @@ dataset = 'UMEC';
 
 Estimates the aperiodic exponents from each individual's power spectra.
 
-| Script | Description | Output |
-|---|---|---|
-| `fit_fooof.py` | Fits the FOOOF model | `<project_root>/<session>/data/sources/fooof_py/` |
-| `check_fooof.py` | Checks model fit quality | Adds a column to the participant spreadsheets marking participants to discard because of poor fit |
+| Script | Settings               | Output |
+|---|------------------------|---|
+| `fit_fooof.py` |  | `<project_root>/<session>/data/sources/fooof_py/` |
+| `check_fooof.py` | `l1_flag`: `True`,`False` | Adds a column to the participant spreadsheets marking participants to discard because of poor fit |
 
 ### 3. Receptor correlations (`s3_receptors`)
 
@@ -107,16 +107,16 @@ Estimates the aperiodic exponents from each individual's power spectra.
 
 | Script | Settings | Output |
 |---|---|---|
-| `cbpt_apexp.m` | | `results/stats/ancova/`<br>`results/stats/ttest/` |
+| `cbpt_apexp.m` |`dataset`: `FAM`, `NEMOS`, `UMEC` | `results/stats/ancova/`<br>`results/stats/ttest/` |
 | `stats_cluster_avg.py` | `dataset`: `NEMOS`, `UMEC` | Printed to screen |
 | `stats_corr_apexp_neuro.py` | `dataset`: `NEMOS`, `UMEC`<br>`var`: `mmse_extended`, `LM_delayed_units`, `LM_immediate_unites`, `APOE` | Printed to screen |
 
 #### Aperiodic exponent - converters analyses
 
-| Script | Settings | Output |
-|---|---|---|
-| `cbpt_apexp_conv.m` | | `results/stats/ttest/` |
-| `stats_cluster_avg_conv.py` | `dataset`: `NEMOS` | Printed to screen |
+| Script | Settings                                                                           | Output |
+|---|------------------------------------------------------------------------------------|---|
+| `cbpt_apexp_conv.m` |  | `results/stats/ttest/` |
+| `stats_cluster_avg_conv.py` | `dataset`: `NEMOS`                                                                 | Printed to screen |
 | `stats_corr_apexp_neuro_conv.py` | `var`: `mmse_extended`, `LM_delayed_units`, `LM_immediate_unites`, `APOE`, `conversion_years` | Printed to screen |
 
 ## Reproducing the figures
@@ -192,7 +192,7 @@ Settings for `plot_cbpt_conv.m`:
 ```matlab
 config.path.stats = fullfile('..', '..', 'results', 'stats', 'ttest');
 config.path.figs  = fullfile('..', '..', 'figs', 'stats', 'ttest');
-config.path.patt  = 'stats_convttest_NEMOS_MCIstable-MCIconv_<date>.mat';
+config.path.patt  = 'stats_ttest_NEMOS_MCIstable-MCIconv_<date>.mat';
 ```
 
 ### Figure 7
